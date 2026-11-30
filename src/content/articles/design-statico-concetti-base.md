@@ -7,7 +7,7 @@ author: "federico-pappafava"
 category: "Meccanica"
 tags: ["meccanica"]
 level: "Divulgativo"
-draft: true
+draft: false
 ---
 
 ## Design Statico - Concetti Base
