@@ -615,6 +615,10 @@ const initialConfigJson = JSON.stringify(siteConfig);
     saveBanner.textContent = msg;
     saveBanner.classList.toggle('is-error', isError);
     saveBanner.hidden = false;
+    const rect = saveBanner.getBoundingClientRect();
+    if (rect.top < 64 || rect.bottom > window.innerHeight) {
+      saveBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
   }
 
   function hideBanner() {
@@ -690,16 +694,24 @@ const initialConfigJson = JSON.stringify(siteConfig);
       return `@@CODE_BLOCK_${id}@@`;
     });
 
-    // Segnaposto per $$...$$ display math
+    // Segnaposto per $$...$$ e \[...\] display math
     safe = safe.replace(/\$\$([\s\S]+?)\$\$/g, (_, tex) => {
       const id = mathTokens.push({ tex, displayMode: true }) - 1;
       return `\n\n@@MATH_${id}@@\n\n`;
     });
+    safe = safe.replace(/\\\[([\s\S]+?)\\\]/g, (_, tex) => {
+      const id = mathTokens.push({ tex, displayMode: true }) - 1;
+      return `\n\n@@MATH_${id}@@\n\n`;
+    });
 
-    // Segnaposto per $...$ inline math
+    // Segnaposto per $...$ e \(...\) inline math
     safe = safe.replace(/(^|[^\\$])\$([^\n$]+?)\$/g, (_full, prefix, tex) => {
       const id = mathTokens.push({ tex, displayMode: false }) - 1;
       return `${prefix}@@MATH_${id}@@`;
+    });
+    safe = safe.replace(/\\\(([^\n]+?)\\\)/g, (_full, tex) => {
+      const id = mathTokens.push({ tex, displayMode: false }) - 1;
+      return `@@MATH_${id}@@`;
     });
 
     // Ripristina i blocchi di codice prima di marked
@@ -1288,8 +1300,8 @@ const initialConfigJson = JSON.stringify(siteConfig);
   async function runAiFormat() {
     syncVisualToMarkdown();
     const body = bodyInput.value.trim();
-    if (body.length < 20) {
-      showBanner('Scrivi o incolla almeno qualche riga di testo prima di usare l’AI.', true);
+    if (body.length < 3) {
+      showBanner('Scrivi almeno una formula o una riga di testo prima di usare l’AI.', true);
       return;
     }
 
