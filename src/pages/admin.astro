@@ -165,8 +165,17 @@ const initialConfigJson = JSON.stringify(siteConfig);
               <input id="art-cover" type="hidden" />
             </div>
 
+            <label class="field field-wide">
+              <span>Sottotitolo / Descrizione anteprima (lascia vuoto per generarlo in automatico)</span>
+              <input
+                id="art-desc"
+                type="text"
+                maxlength="200"
+                placeholder="Breve riassunto mostrato sotto il titolo in Home e nell’articolo (auto se vuoto)"
+              />
+            </label>
+
             <input id="art-tags" type="hidden" />
-            <input id="art-desc" type="hidden" />
           </div>
 
           <!-- Toolbar stile Word + Area di scrittura unificata -->

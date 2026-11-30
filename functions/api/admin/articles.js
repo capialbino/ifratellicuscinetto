@@ -21,7 +21,10 @@ async function requireAuth(request, env) {
 }
 
 function fallbackDescription(body, title) {
-  const plain = String(body || '')
+  const withoutLeadingHeadings = String(body || '')
+    .replace(/^(?:\s*#{1,6}\s+[^\r\n]+\r?\n+)+/, '')
+    .trim();
+  const plain = (withoutLeadingHeadings || String(body || ''))
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/\$\$[\s\S]*?\$\$/g, ' ')
     .replace(/!\[[^\]]*\]\([^)]+\)/g, ' ')
@@ -34,12 +37,20 @@ function fallbackDescription(body, title) {
 }
 
 async function generateAutoSeoAndTags(env, payload) {
+  const manualDesc = String(payload.description || '').trim();
+  const needDesc = !manualDesc;
+  const needTags = !Array.isArray(payload.tags) || payload.tags.length === 0;
+
+  if (!needDesc && !needTags) {
+    return { description: manualDesc, tags: payload.tags };
+  }
+
   const apiKey = env.GEMINI_API_KEY;
   if (apiKey) {
     try {
       const prompt = [
         'SEO engineer per blog tecnico italiano (meccanica & AI).',
-        'Genera JSON compatto: {"description":"meta description SEO 120-158 caratteri","tags":["3-5 tag italiani minuscoli con trattini"]}.',
+        'Genera JSON compatto: {"description":"meta description SEO 120-158 caratteri che NON ripete il titolo","tags":["3-5 tag italiani minuscoli con trattini"]}.',
         `TITOLO: ${payload.title}`,
         `CATEGORIA: ${payload.category}`,
         'ESTRATTO:',
@@ -70,7 +81,7 @@ async function generateAutoSeoAndTags(env, payload) {
             .slice(0, 5)
         : [];
       return {
-        description: desc || payload.description || fallbackDescription(payload.body, payload.title),
+        description: manualDesc || desc || fallbackDescription(payload.body, payload.title),
         tags: tags.length > 0 ? tags : payload.tags,
       };
     } catch {
@@ -79,7 +90,7 @@ async function generateAutoSeoAndTags(env, payload) {
   }
 
   return {
-    description: payload.description || fallbackDescription(payload.body, payload.title),
+    description: manualDesc || fallbackDescription(payload.body, payload.title),
     tags: payload.tags.length > 0 ? payload.tags : [payload.category.toLowerCase().replace(/[^a-z0-9]+/g, '-')],
   };
 }

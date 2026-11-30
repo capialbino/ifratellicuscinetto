@@ -1,7 +1,7 @@
 ---
 language: "it"
 title: "Design Statico - Concetti Base"
-description: "Design Statico Concetti Base Quante volte è capitato di avere tra le mani un elastico e tirarlo così forte da spezzarlo in un punto? Si può dire che poi..."
+description: "Dalla prova a trazione ai limiti di snervamento e rottura: perché i dati dei materiali sono statistici e come si imposta il dimensionamento statico."
 pubDate: 2026-11-30
 author: "federico-pappafava"
 category: "Meccanica"
