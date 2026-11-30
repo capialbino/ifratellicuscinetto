@@ -1,8 +1,8 @@
 {
   "brand": {
     "name": "I Fratelli Cuscinetto",
-    "subtitleIt": "Quaderno di ingegneria",
-    "subtitleEn": "Engineering notebook"
+    "subtitleIt": "Divulgazione ingegneristica",
+    "subtitleEn": "Engineering insights"
   },
   "theme": {
     "preset": "alabaster",
