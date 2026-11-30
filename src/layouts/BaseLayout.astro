@@ -80,7 +80,6 @@ const themeStyleVars = buildThemeStyleVars(siteConfig);
         <nav class="nav-group" aria-label={locale === 'it' ? 'Navigazione principale' : 'Main navigation'}>
           <a href={withBase(locale === 'it' ? '/' : '/en/')} class:list={['nav-link', { active: activeNav === 'articoli' }]}>{locale === 'it' ? 'Articoli' : 'Articles'}</a>
           <a href={withBase(locale === 'it' ? '/chi-siamo' : '/en/about')} class:list={['nav-link', { active: activeNav === 'chi-siamo' }]}>{locale === 'it' ? 'Chi siamo' : 'About'}</a>
-          <a href={withBase('/rss.xml')} class="nav-link" title="RSS feed">RSS</a>
           <a href={withBase(languageSwitchHref)} class="nav-link" lang={locale === 'it' ? 'en' : 'it'} aria-label={locale === 'it' ? 'Switch to English' : 'Passa all’italiano'}>
             {locale === 'it' ? 'EN' : 'IT'}
           </a>
