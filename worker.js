@@ -47,9 +47,7 @@ function withSecurityHeaders(response, isApi = false, pathname = '') {
   } else if (/^\/(?:covers|uploads)\//.test(pathname)) {
     headers.set('Content-Security-Policy', SANDBOX_ASSET_CSP);
   } else {
-    if (!headers.has('Content-Security-Policy')) {
-      headers.set('Content-Security-Policy', pathname === '/admin' ? ADMIN_PAGE_CSP : DEFAULT_PAGE_CSP);
-    }
+    headers.set('Content-Security-Policy', pathname === '/admin' ? ADMIN_PAGE_CSP : DEFAULT_PAGE_CSP);
     const contentType = (headers.get('Content-Type') || '').toLowerCase();
     if (contentType.includes('text/html')) {
       headers.set('Cache-Control', 'no-cache, must-revalidate');
