@@ -1,7 +1,7 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import { getAuthor } from '../data/authors';
-import { CATEGORY_LABELS, CATEGORY_META, estimateReadingTime, formatDate, LEVEL_LABELS, type Locale } from '../utils/articles';
+import { estimateReadingTime, formatDate, getCategoryInfo, LEVEL_LABELS, type Locale } from '../utils/articles';
 import { withBase } from '../utils/paths';
 import ArticleCover from './ArticleCover.astro';
 
@@ -13,7 +13,7 @@ interface Props {
 const { article, locale = 'it' } = Astro.props;
 const { data, id, body } = article;
 const author = getAuthor(data.author, locale);
-const catMeta = CATEGORY_META[data.category];
+const catMeta = getCategoryInfo(data.category, locale);
 const readingTime = estimateReadingTime(body);
 ---
 
@@ -34,9 +34,9 @@ const readingTime = estimateReadingTime(body);
 
     <div class="card-body">
       <div class="card-top">
-        <span class={`cat-eyebrow ${catMeta.badgeClass}`}>
+        <span class="cat-eyebrow badge-cat" style={`--cat-color:${catMeta.color}`}>
           <span class="cat-dot"></span>
-          {CATEGORY_LABELS[locale][data.category]}
+          {catMeta.label}
         </span>
         <span class="level-label">{LEVEL_LABELS[locale][data.level]}</span>
       </div>

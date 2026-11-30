@@ -6,11 +6,29 @@ const ARTICLES_DIR = path.resolve('src/content/articles');
 const COVERS_DIR = path.resolve('public/covers');
 const FORCE = process.argv.includes('--force');
 
-const CATEGORY_COLORS = {
+const DEFAULT_CATEGORY_COLORS = {
   Meccanica: '#c85a17',
   'AI & Software': '#0071e3',
   'Meccatronica & Hybrid': '#0f766e',
 };
+
+let categoryColors = { ...DEFAULT_CATEGORY_COLORS };
+
+async function loadCategoryColors() {
+  try {
+    const raw = await fs.readFile(path.resolve('src/data/site-config.json'), 'utf8');
+    const cfg = JSON.parse(raw);
+    if (Array.isArray(cfg?.categories)) {
+      for (const c of cfg.categories) {
+        if (c?.id && /^#[0-9a-fA-F]{6}$/.test(c.color || '')) {
+          categoryColors[c.id] = c.color;
+        }
+      }
+    }
+  } catch {
+    // Usa mappa default
+  }
+}
 
 function stripInlineComment(val) {
   let inSingle = false;
@@ -196,7 +214,7 @@ async function generateCoverForArticle(slug, frontmatter, body) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return null;
 
-  const accent = CATEGORY_COLORS[frontmatter.category] || '#0071e3';
+  const accent = categoryColors[frontmatter.category] || '#0071e3';
   const prompt = [
     'You are an industrial & scientific graphic designer (Jony Ive / LoveFrom / Distill.pub minimalist aesthetic).',
     'Create a clean, bespoke vector technical illustration in SVG specifically depicting the engineering concept of this article.',
@@ -240,6 +258,7 @@ async function main() {
     return;
   }
 
+  await loadCategoryColors();
   await fs.mkdir(COVERS_DIR, { recursive: true });
   const entries = await fs.readdir(ARTICLES_DIR, { withFileTypes: true });
   const italianFiles = entries.filter((e) => e.isFile() && /\.mdx?$/.test(e.name));

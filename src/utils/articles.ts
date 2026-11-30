@@ -1,3 +1,5 @@
+import { getSiteCategories, type CategoryConfig } from './site-config';
+
 const ITALIAN_MONTHS = [
   'gennaio',
   'febbraio',
@@ -39,18 +41,50 @@ export function formatDate(date: Date, locale: Locale = 'it'): string {
   return `${day} ${ITALIAN_MONTHS[date.getUTCMonth()]} ${year}`;
 }
 
-export const CATEGORY_LABELS: Record<Locale, Record<keyof typeof CATEGORY_META, string>> = {
-  it: {
-    Meccanica: 'Meccanica',
-    'AI & Software': 'AI & Software',
-    'Meccatronica & Hybrid': 'Meccanica × AI',
-  },
-  en: {
-    Meccanica: 'Mechanical Engineering',
-    'AI & Software': 'AI & Software',
-    'Meccatronica & Hybrid': 'Mechanical × AI',
-  },
-};
+export interface ResolvedCategory {
+  id: string;
+  slug: string;
+  label: string;
+  color: string;
+}
+
+export function slugifyCategory(raw: string): string {
+  return String(raw || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'generale';
+}
+
+export function getCategories(locale: Locale = 'it'): ResolvedCategory[] {
+  return getSiteCategories().map((c: CategoryConfig) => ({
+    id: c.id,
+    slug: slugifyCategory(c.id),
+    label: locale === 'en' ? c.labelEn : c.labelIt,
+    color: c.color,
+  }));
+}
+
+export function getCategoryInfo(categoryId: string, locale: Locale = 'it'): ResolvedCategory {
+  const list = getSiteCategories();
+  const found = list.find((c) => c.id === categoryId);
+  if (found) {
+    return {
+      id: found.id,
+      slug: slugifyCategory(found.id),
+      label: locale === 'en' ? found.labelEn : found.labelIt,
+      color: found.color,
+    };
+  }
+  const clean = String(categoryId || 'Generale').trim() || 'Generale';
+  return {
+    id: clean,
+    slug: slugifyCategory(clean),
+    label: clean,
+    color: '#6e6e73',
+  };
+}
 
 export const LEVEL_LABELS: Record<Locale, Record<'Divulgativo' | 'Intermedio' | 'Tecnico / Avanzato', string>> = {
   it: {
@@ -74,24 +108,3 @@ export function estimateReadingTime(body: string | undefined): number {
   const words = cleaned.trim().split(/\s+/).filter(Boolean).length;
   return Math.max(1, Math.ceil(words / 190));
 }
-
-export const CATEGORY_META: Record<
-  'Meccanica' | 'AI & Software' | 'Meccatronica & Hybrid',
-  { slug: string; badgeClass: string; shortLabel: string }
-> = {
-  Meccanica: {
-    slug: 'meccanica',
-    badgeClass: 'badge-mech',
-    shortLabel: 'Meccanica',
-  },
-  'AI & Software': {
-    slug: 'ai-software',
-    badgeClass: 'badge-ai',
-    shortLabel: 'AI & Software',
-  },
-  'Meccatronica & Hybrid': {
-    slug: 'meccatronica-hybrid',
-    badgeClass: 'badge-hybrid',
-    shortLabel: 'Meccanica × AI',
-  },
-};

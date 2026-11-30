@@ -4,7 +4,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import ArticleCard from '../components/ArticleCard.astro';
 import ArticleCover from '../components/ArticleCover.astro';
 import { getAuthor } from '../data/authors';
-import { CATEGORY_LABELS, CATEGORY_META, estimateReadingTime, formatDate, LEVEL_LABELS, type Locale } from '../utils/articles';
+import { estimateReadingTime, formatDate, getCategories, getCategoryInfo, LEVEL_LABELS, type Locale } from '../utils/articles';
 import { withBase } from '../utils/paths';
 import { siteConfig } from '../utils/site-config';
 
@@ -13,13 +13,14 @@ interface Props {
 }
 
 const { locale } = Astro.props;
+const categories = getCategories(locale);
 const allArticles = (await getCollection('articles', ({ data }) => !data.draft)).sort(
   (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
 );
 const articles = allArticles.filter((article) => article.data.language === locale);
 const [featuredArticle] = articles;
 const featuredAuthor = featuredArticle ? getAuthor(featuredArticle.data.author, locale) : null;
-const featuredCat = featuredArticle ? CATEGORY_META[featuredArticle.data.category] : null;
+const featuredCat = featuredArticle ? getCategoryInfo(featuredArticle.data.category, locale) : null;
 const featuredReadTime = featuredArticle ? estimateReadingTime(featuredArticle.body) : 1;
 
 const languageSwitchHref = locale === 'it' ? '/en/' : '/';
@@ -45,9 +46,9 @@ const languageSwitchHref = locale === 'it' ? '/en/' : '/';
           <div class="featured-top">
             <span class="featured-label">{locale === 'it' ? 'Ultimo articolo' : 'Latest article'}</span>
             <span class="meta-sep">·</span>
-            <span class={`cat-eyebrow ${featuredCat.badgeClass}`}>
+            <span class="cat-eyebrow badge-cat" style={`--cat-color:${featuredCat.color}`}>
               <span class="cat-dot"></span>
-              {CATEGORY_LABELS[locale][featuredArticle.data.category]}
+              {featuredCat.label}
             </span>
             <span class="meta-sep">·</span>
             <span class="featured-level">{LEVEL_LABELS[locale][featuredArticle.data.level]}</span>
@@ -97,9 +98,9 @@ const languageSwitchHref = locale === 'it' ? '/en/' : '/';
     <div class="filter-bar">
       <div class="category-pills" role="tablist" aria-label={locale === 'it' ? 'Filtra per area' : 'Filter by topic'}>
         <button type="button" role="tab" aria-selected="true" class="pill active" data-cat="all">{locale === 'it' ? 'Tutti' : 'All'} ({articles.length})</button>
-        <button type="button" role="tab" aria-selected="false" class="pill" data-cat="meccatronica-hybrid">{locale === 'it' ? 'Meccanica × AI' : 'Mechanical × AI'}</button>
-        <button type="button" role="tab" aria-selected="false" class="pill" data-cat="meccanica">{locale === 'it' ? 'Meccanica' : 'Mechanical Engineering'}</button>
-        <button type="button" role="tab" aria-selected="false" class="pill" data-cat="ai-software">AI &amp; Software</button>
+        {categories.map((cat) => (
+          <button type="button" role="tab" aria-selected="false" class="pill" data-cat={cat.slug}>{cat.label}</button>
+        ))}
       </div>
 
       <div class="filter-controls">

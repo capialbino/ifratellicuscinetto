@@ -2,11 +2,12 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { AUTHORS } from '../data/authors';
 import { withBase } from '../utils/paths';
-import { siteConfig } from '../utils/site-config';
+import { getSiteCategories, siteConfig } from '../utils/site-config';
 
 const authorsList = Object.values(AUTHORS);
+const initialCategories = getSiteCategories(siteConfig);
 const apiBase = withBase('/api/admin');
-const initialConfigJson = JSON.stringify(siteConfig);
+const initialConfigJson = JSON.stringify({ ...siteConfig, categories: initialCategories });
 ---
 
 <BaseLayout
@@ -132,9 +133,9 @@ const initialConfigJson = JSON.stringify(siteConfig);
             <label class="field">
               <span>Categoria *</span>
               <select id="art-category">
-                <option value="Meccatronica & Hybrid">Meccanica × AI</option>
-                <option value="Meccanica">Meccanica</option>
-                <option value="AI & Software">AI &amp; Software</option>
+                {initialCategories.map((c) => (
+                  <option value={c.id}>{c.labelIt}</option>
+                ))}
               </select>
             </label>
 
@@ -165,15 +166,20 @@ const initialConfigJson = JSON.stringify(siteConfig);
               <input id="art-cover" type="hidden" />
             </div>
 
-            <label class="field field-wide">
-              <span>Sottotitolo / Descrizione anteprima (lascia vuoto per generarlo in automatico)</span>
-              <input
-                id="art-desc"
-                type="text"
-                maxlength="200"
-                placeholder="Breve riassunto mostrato sotto il titolo in Home e nell’articolo (auto se vuoto)"
-              />
-            </label>
+            <div class="field field-wide">
+              <span>Sottotitolo / Anteprima (scrivilo tu oppure generalo con l’AI)</span>
+              <div class="desc-input-row">
+                <input
+                  id="art-desc"
+                  type="text"
+                  maxlength="200"
+                  placeholder="Scrivi il sottotitolo mostrato sotto il titolo (se lo lasci vuoto si genera al salvataggio)"
+                />
+                <button type="button" id="ai-desc-btn" class="btn btn-secondary btn-sm" title="Genera il sottotitolo dal testo dell’articolo usando l’AI">
+                  ✨ Genera con AI
+                </button>
+              </div>
+            </div>
 
             <input id="art-tags" type="hidden" />
           </div>
@@ -465,6 +471,29 @@ const initialConfigJson = JSON.stringify(siteConfig);
               </button>
             </div>
           </div>
+
+          <div class="design-card design-card-wide">
+            <div class="cat-manager-head">
+              <div>
+                <h2>Categorie articoli</h2>
+                <p class="muted small" style="margin:0">
+                  Rinomina, colora, aggiungi o rimuovi le categorie del sito. Gli articoli già pubblicati nella stessa categoria si aggiornano automaticamente.
+                </p>
+              </div>
+              <button type="button" id="add-category-btn" class="btn btn-secondary btn-sm">
+                + Aggiungi categoria
+              </button>
+            </div>
+
+            <div id="categories-manager-list" class="cat-manager-list"></div>
+
+            <div class="publish-bar" style="margin-top:1.1rem">
+              <span class="muted small">Le modifiche alle categorie sono subito disponibili nell’editor e vanno online dopo il salvataggio.</span>
+              <button type="button" id="save-categories-btn" class="btn btn-primary">
+                Salva categorie e pubblica
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -672,6 +701,7 @@ const initialConfigJson = JSON.stringify(siteConfig);
   }
 
   const uploadedImageCache = new Map<string, string>();
+  const aiDescBtn = document.getElementById('ai-desc-btn') as HTMLButtonElement;
   const aiGrammarBtn = document.getElementById('ai-grammar-btn') as HTMLButtonElement;
   const aiFormatBtn = document.getElementById('ai-format-btn') as HTMLButtonElement;
   const aiUndoBtn = document.getElementById('ai-undo-btn') as HTMLButtonElement;
@@ -946,7 +976,8 @@ const initialConfigJson = JSON.stringify(siteConfig);
     slugInput.value = '';
     slugInput.disabled = false;
     authorSelect.value = currentAuthor;
-    categorySelect.value = 'Meccatronica & Hybrid';
+    const defaultCatId = getActiveCategories()[0]?.id || 'Meccatronica & Hybrid';
+    renderCategorySelectOptions(defaultCatId);
     levelSelect.value = 'Intermedio';
     dateInput.value = new Date().toISOString().slice(0, 10);
     tagsInput.value = '';
@@ -973,7 +1004,7 @@ const initialConfigJson = JSON.stringify(siteConfig);
     slugInput.value = art.slug;
     slugInput.disabled = true;
     authorSelect.value = art.frontmatter.author;
-    categorySelect.value = art.frontmatter.category;
+    renderCategorySelectOptions(art.frontmatter.category);
     levelSelect.value = art.frontmatter.level;
     dateInput.value = art.frontmatter.pubDate || new Date().toISOString().slice(0, 10);
     tagsInput.value = (art.frontmatter.tags || []).join(', ');
@@ -1212,6 +1243,7 @@ const initialConfigJson = JSON.stringify(siteConfig);
     studioAvatar.setAttribute('aria-label', meta.name);
     resetFormForNew();
     fetchArticles().catch((err) => showBanner(err.message, true));
+    loadSiteConfigFromRepo();
   }
 
   function showLoginScreen() {
@@ -1478,6 +1510,7 @@ const initialConfigJson = JSON.stringify(siteConfig);
           mode,
           title: titleInput.value.trim(),
           body,
+          categories: getActiveCategories().map((c) => c.id),
         }),
       });
       const data = await safeJson(res);
@@ -1498,9 +1531,10 @@ const initialConfigJson = JSON.stringify(siteConfig);
           titleInput.value = r.title;
           if (!editingSlug && !slugManuallyEdited) slugInput.value = slugify(r.title);
         }
-        if (r.description) descInput.value = r.description;
+        if (r.description && !descInput.value.trim()) descInput.value = r.description;
         if (Array.isArray(r.tags) && r.tags.length > 0) tagsInput.value = r.tags.join(', ');
-        if (r.category && ['Meccanica', 'AI & Software', 'Meccatronica & Hybrid'].includes(r.category)) {
+        const validCatIds = getActiveCategories().map((c) => c.id);
+        if (r.category && validCatIds.includes(r.category)) {
           categorySelect.value = r.category;
         }
         if (r.level && ['Divulgativo', 'Intermedio', 'Tecnico / Avanzato'].includes(r.level)) {
@@ -1525,6 +1559,39 @@ const initialConfigJson = JSON.stringify(siteConfig);
 
   aiGrammarBtn?.addEventListener('click', () => runAiAssist('grammar'));
   aiFormatBtn?.addEventListener('click', () => runAiAssist('format'));
+  aiDescBtn?.addEventListener('click', async () => {
+    syncVisualToMarkdown();
+    const body = bodyInput.value.trim();
+    if (body.length < 10) {
+      showBanner('Scrivi prima qualche riga nell’articolo per generare il sottotitolo con l’AI.', true);
+      return;
+    }
+    const orig = aiDescBtn.textContent || '';
+    aiDescBtn.disabled = true;
+    aiDescBtn.textContent = 'Generazione...';
+    try {
+      const res = await fetch(`${API_BASE}/ai-assist`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'description',
+          title: titleInput.value.trim(),
+          body,
+        }),
+      });
+      const data = await safeJson(res);
+      if (!res.ok) throw new Error(data.error || 'Errore generazione sottotitolo');
+      if (data.result?.description) {
+        descInput.value = data.result.description;
+        showBanner('Sottotitolo generato con AI! Puoi modificarlo liberamente prima di salvare.');
+      }
+    } catch (err: any) {
+      showBanner(err?.message || 'Errore durante la generazione del sottotitolo.', true);
+    } finally {
+      aiDescBtn.disabled = false;
+      aiDescBtn.textContent = orig;
+    }
+  });
   aiUndoBtn?.addEventListener('click', () => {
     if (!lastAiSnapshot) return;
     titleInput.value = lastAiSnapshot.title;
@@ -1984,9 +2051,135 @@ const initialConfigJson = JSON.stringify(siteConfig);
     obsidian: { accentLight: '#2997ff', accentDark: '#2997ff' },
   };
 
+  const DEFAULT_CATEGORIES = [
+    { id: 'Meccatronica & Hybrid', labelIt: 'Meccanica × AI', labelEn: 'Mechanical × AI', color: '#0f766e' },
+    { id: 'Meccanica', labelIt: 'Meccanica', labelEn: 'Mechanical Engineering', color: '#c85a17' },
+    { id: 'AI & Software', labelIt: 'AI & Software', labelEn: 'AI & Software', color: '#0071e3' },
+  ];
+
   let currentSiteConfig = JSON.parse(root?.dataset.initialConfig || '{}');
+  if (!Array.isArray(currentSiteConfig.categories) || currentSiteConfig.categories.length === 0) {
+    currentSiteConfig.categories = DEFAULT_CATEGORIES.map((c) => ({ ...c }));
+  }
   let siteConfigSha: string | null = null;
   let designLoadedFromRepo = false;
+
+  const categoriesManagerList = document.getElementById('categories-manager-list') as HTMLElement;
+  const addCategoryBtn = document.getElementById('add-category-btn') as HTMLButtonElement;
+  const saveCategoriesBtn = document.getElementById('save-categories-btn') as HTMLButtonElement;
+
+  function getActiveCategories(): Array<{ id: string; labelIt: string; labelEn: string; color: string }> {
+    if (!Array.isArray(currentSiteConfig.categories) || currentSiteConfig.categories.length === 0) {
+      currentSiteConfig.categories = DEFAULT_CATEGORIES.map((c) => ({ ...c }));
+    }
+    return currentSiteConfig.categories;
+  }
+
+  function renderCategorySelectOptions(preferredValue?: string) {
+    const cats = getActiveCategories();
+    const prev = preferredValue !== undefined ? preferredValue : categorySelect.value;
+    categorySelect.innerHTML = '';
+    for (const c of cats) {
+      const opt = document.createElement('option');
+      opt.value = c.id;
+      opt.textContent = c.labelIt || c.id;
+      categorySelect.appendChild(opt);
+    }
+    if (prev && !cats.some((c) => c.id === prev)) {
+      const legacyOpt = document.createElement('option');
+      legacyOpt.value = prev;
+      legacyOpt.textContent = `${prev} (archiviata)`;
+      categorySelect.appendChild(legacyOpt);
+    }
+    if (prev) {
+      categorySelect.value = prev;
+    } else if (cats[0]) {
+      categorySelect.value = cats[0].id;
+    }
+  }
+
+  function renderCategoriesManager() {
+    if (!categoriesManagerList) return;
+    const cats = getActiveCategories();
+    categoriesManagerList.innerHTML = '';
+
+    cats.forEach((cat, idx) => {
+      const row = document.createElement('div');
+      row.className = 'cat-manager-row';
+      row.innerHTML = `
+        <input type="color" class="cat-color-pick" value="${escapeHtml(HEX_RE.test(cat.color) ? cat.color : '#0071e3')}" title="Colore categoria" aria-label="Colore categoria" />
+        <input type="text" class="cat-it-input" value="${escapeHtml(cat.labelIt)}" maxlength="60" placeholder="Nome italiano" aria-label="Nome italiano" />
+        <input type="text" class="cat-en-input" value="${escapeHtml(cat.labelEn)}" maxlength="60" placeholder="Nome inglese" aria-label="Nome inglese" />
+        <div class="cat-row-actions">
+          <button type="button" class="btn-icon cat-up-btn" title="Sposta su" ${idx === 0 ? 'disabled' : ''}>↑</button>
+          <button type="button" class="btn-icon cat-down-btn" title="Sposta giù" ${idx === cats.length - 1 ? 'disabled' : ''}>↓</button>
+          <button type="button" class="btn-icon cat-del-btn" title="Elimina categoria" ${cats.length <= 1 ? 'disabled' : ''}>×</button>
+        </div>
+      `;
+
+      const colorInput = row.querySelector('.cat-color-pick') as HTMLInputElement;
+      const itInput = row.querySelector('.cat-it-input') as HTMLInputElement;
+      const enInput = row.querySelector('.cat-en-input') as HTMLInputElement;
+
+      colorInput.addEventListener('input', () => {
+        cat.color = colorInput.value;
+      });
+      itInput.addEventListener('input', () => {
+        cat.labelIt = itInput.value;
+        renderCategorySelectOptions();
+      });
+      enInput.addEventListener('input', () => {
+        cat.labelEn = enInput.value;
+      });
+
+      row.querySelector('.cat-up-btn')?.addEventListener('click', () => {
+        if (idx <= 0) return;
+        [cats[idx - 1], cats[idx]] = [cats[idx], cats[idx - 1]];
+        renderCategoriesManager();
+        renderCategorySelectOptions();
+      });
+      row.querySelector('.cat-down-btn')?.addEventListener('click', () => {
+        if (idx >= cats.length - 1) return;
+        [cats[idx + 1], cats[idx]] = [cats[idx], cats[idx + 1]];
+        renderCategoriesManager();
+        renderCategorySelectOptions();
+      });
+      row.querySelector('.cat-del-btn')?.addEventListener('click', () => {
+        if (cats.length <= 1) return;
+        if (!confirm(`Vuoi rimuovere la categoria "${cat.labelIt || cat.id}"?`)) return;
+        cats.splice(idx, 1);
+        renderCategoriesManager();
+        renderCategorySelectOptions();
+      });
+
+      categoriesManagerList.appendChild(row);
+    });
+  }
+
+  addCategoryBtn?.addEventListener('click', () => {
+    const cats = getActiveCategories();
+    if (cats.length >= 15) {
+      showDesignBanner('Puoi avere al massimo 15 categorie.', true);
+      return;
+    }
+    const rawName = prompt('Nome della nuova categoria (es. Turbomacchine, Robotica, Materiali):');
+    if (!rawName || !rawName.trim()) return;
+    const cleanName = rawName.trim().slice(0, 60);
+    const id = cats.some((c) => c.id.toLowerCase() === cleanName.toLowerCase())
+      ? `${cleanName} ${cats.length + 1}`
+      : cleanName;
+    const palette = ['#0071e3', '#c85a17', '#0f766e', '#7c3aed', '#db2777', '#2563eb', '#059669'];
+    cats.push({
+      id,
+      labelIt: cleanName,
+      labelEn: cleanName,
+      color: palette[cats.length % palette.length],
+    });
+    renderCategoriesManager();
+    renderCategorySelectOptions();
+  });
+
+  saveCategoriesBtn?.addEventListener('click', () => saveSiteConfig());
 
   const cfgEl = {
     accentLight: document.getElementById('cfg-accent-light') as HTMLInputElement,
@@ -2070,6 +2263,11 @@ const initialConfigJson = JSON.stringify(siteConfig);
     cfgEl.leadEn.value = cfg.hero?.leadEn || '';
     cfgEl.footerIt.value = cfg.footer.taglineIt || '';
     cfgEl.footerEn.value = cfg.footer.taglineEn || '';
+    if (!Array.isArray(cfg.categories) || cfg.categories.length === 0) {
+      cfg.categories = DEFAULT_CATEGORIES.map((c) => ({ ...c }));
+    }
+    renderCategoriesManager();
+    renderCategorySelectOptions();
     applyLiveDesignPreview(cfg);
   }
 
@@ -2104,6 +2302,14 @@ const initialConfigJson = JSON.stringify(siteConfig);
         taglineIt: cfgEl.footerIt.value.trim(),
         taglineEn: cfgEl.footerEn.value.trim(),
       },
+      categories: getActiveCategories()
+        .map((c) => ({
+          id: (c.id || c.labelIt || '').trim(),
+          labelIt: (c.labelIt || c.id || '').trim(),
+          labelEn: (c.labelEn || c.labelIt || c.id || '').trim(),
+          color: HEX_RE.test(c.color) ? c.color : '#0071e3',
+        }))
+        .filter((c) => c.id && c.labelIt),
     };
     applyLiveDesignPreview(currentSiteConfig);
     return currentSiteConfig;
@@ -2128,7 +2334,9 @@ const initialConfigJson = JSON.stringify(siteConfig);
   async function saveSiteConfig() {
     const cfg = readDesignFormIntoConfig();
     saveDesignBtn.disabled = true;
+    if (saveCategoriesBtn) saveCategoriesBtn.disabled = true;
     saveDesignBtn.textContent = 'Salvataggio...';
+    if (saveCategoriesBtn) saveCategoriesBtn.textContent = 'Salvataggio...';
     designBanner.hidden = true;
 
     try {
@@ -2140,12 +2348,14 @@ const initialConfigJson = JSON.stringify(siteConfig);
       const data = await safeJson(res);
       if (!res.ok) throw new Error(data.error || 'Errore salvataggio design');
       siteConfigSha = data.sha || siteConfigSha;
-      showDesignBanner('Design e testi salvati su GitHub! Il sito si aggiornerà entro 1-2 minuti.');
+      showDesignBanner('Design, testi e categorie salvati su GitHub! Il sito si aggiornerà entro 1-2 minuti.');
     } catch (err: any) {
       showDesignBanner(err?.message || 'Errore durante il salvataggio.', true);
     } finally {
       saveDesignBtn.disabled = false;
+      if (saveCategoriesBtn) saveCategoriesBtn.disabled = false;
       saveDesignBtn.textContent = 'Salva design e pubblica';
+      if (saveCategoriesBtn) saveCategoriesBtn.textContent = 'Salva categorie e pubblica';
     }
   }
 
@@ -2775,6 +2985,101 @@ const initialConfigJson = JSON.stringify(siteConfig);
     align-items: center;
     gap: 0.6rem;
     flex-wrap: wrap;
+  }
+
+  .desc-input-row {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+  }
+
+  .desc-input-row input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .desc-input-row .btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .design-card-wide {
+    grid-column: 1 / -1;
+  }
+
+  .cat-manager-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.85rem;
+    margin-bottom: 1rem;
+  }
+
+  .cat-manager-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  :global(.cat-manager-row) {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.55rem 0.65rem;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+
+  :global(.cat-color-pick) {
+    width: 38px;
+    height: 34px;
+    padding: 2px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    cursor: pointer;
+  }
+
+  :global(.cat-it-input),
+  :global(.cat-en-input) {
+    width: 100%;
+    padding: 0.45rem 0.65rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 0.86rem;
+  }
+
+  :global(.cat-row-actions) {
+    display: inline-flex;
+    gap: 0.3rem;
+  }
+
+  :global(.cat-row-actions .btn-icon:disabled) {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  @media (max-width: 720px) {
+    .desc-input-row {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    :global(.cat-manager-row) {
+      grid-template-columns: 42px minmax(0, 1fr);
+    }
+    :global(.cat-en-input) {
+      grid-column: 1 / -1;
+    }
+    :global(.cat-row-actions) {
+      grid-column: 1 / -1;
+      justify-content: flex-end;
+    }
   }
 
   .btn-sm {

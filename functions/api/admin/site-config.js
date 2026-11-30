@@ -48,6 +48,28 @@ const VALID_SPACING = new Set(['airy', 'balanced', 'compact']);
 const VALID_ALIGN = new Set(['center', 'left']);
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 
+const DEFAULT_CATEGORIES = [
+  { id: 'Meccatronica & Hybrid', labelIt: 'Meccanica × AI', labelEn: 'Mechanical × AI', color: '#0f766e' },
+  { id: 'Meccanica', labelIt: 'Meccanica', labelEn: 'Mechanical Engineering', color: '#c85a17' },
+  { id: 'AI & Software', labelIt: 'AI & Software', labelEn: 'AI & Software', color: '#0071e3' },
+];
+
+function sanitizeCategories(rawList) {
+  if (!Array.isArray(rawList)) return DEFAULT_CATEGORIES;
+  const seen = new Set();
+  const out = [];
+  for (const item of rawList.slice(0, 15)) {
+    const labelIt = String(item?.labelIt || item?.id || '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, 60);
+    const id = String(item?.id || labelIt).replace(/[\r\n\t]+/g, ' ').trim().slice(0, 60);
+    if (!id || !labelIt || seen.has(id)) continue;
+    seen.add(id);
+    const labelEn = String(item?.labelEn || labelIt).replace(/[\r\n\t]+/g, ' ').trim().slice(0, 60) || labelIt;
+    const color = HEX_COLOR.test(item?.color) ? item.color : '#0071e3';
+    out.push({ id, labelIt, labelEn, color });
+  }
+  return out.length > 0 ? out : DEFAULT_CATEGORIES;
+}
+
 function sanitizeConfig(raw) {
   const cleanStr = (v, max = 300) => String(v || '').trim().slice(0, max);
   const t = raw.theme || {};
@@ -93,6 +115,7 @@ function sanitizeConfig(raw) {
       taglineIt: cleanStr(f.taglineIt, 200),
       taglineEn: cleanStr(f.taglineEn, 200),
     },
+    categories: sanitizeCategories(raw.categories),
   };
 }
 

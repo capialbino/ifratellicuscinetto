@@ -2,7 +2,7 @@
 import { render } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { getAuthor } from '../data/authors';
-import { CATEGORY_LABELS, CATEGORY_META, estimateReadingTime, formatDate, LEVEL_LABELS, type Locale } from '../utils/articles';
+import { estimateReadingTime, formatDate, getCategoryInfo, LEVEL_LABELS, type Locale } from '../utils/articles';
 import { withBase } from '../utils/paths';
 import { siteConfig } from '../utils/site-config';
 
@@ -15,7 +15,7 @@ interface Props {
 const { article, locale, languageSwitchHref } = Astro.props;
 const { Content, headings } = await render(article);
 const author = getAuthor(article.data.author, locale);
-const catMeta = CATEGORY_META[article.data.category];
+const catMeta = getCategoryInfo(article.data.category, locale);
 const readingTime = estimateReadingTime(article.body);
 const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
 ---
@@ -35,7 +35,7 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
         </a>
 
         <div class="article-badges">
-          <span class={`badge ${catMeta.badgeClass}`}>{CATEGORY_LABELS[locale][article.data.category]}</span>
+          <span class="badge badge-cat" style={`--cat-color:${catMeta.color}`}>{catMeta.label}</span>
           <span class="badge badge-level">{LEVEL_LABELS[locale][article.data.level]}</span>
         </div>
 

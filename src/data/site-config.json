@@ -28,5 +28,25 @@
   "footer": {
     "taglineIt": "Panoramiche approfondite su meccanica, AI e applicazioni industriali",
     "taglineEn": "In-depth analysis of mechanical engineering, AI, and industrial applications."
-  }
+  },
+  "categories": [
+    {
+      "id": "Meccatronica & Hybrid",
+      "labelIt": "Meccanica × AI",
+      "labelEn": "Mechanical × AI",
+      "color": "#0f766e"
+    },
+    {
+      "id": "Meccanica",
+      "labelIt": "Meccanica",
+      "labelEn": "Mechanical Engineering",
+      "color": "#c85a17"
+    },
+    {
+      "id": "AI & Software",
+      "labelIt": "AI & Software",
+      "labelEn": "AI & Software",
+      "color": "#0071e3"
+    }
+  ]
 }

@@ -272,6 +272,11 @@ html:not(.dark) .icon-moon {
   letter-spacing: 0.005em;
 }
 
+.badge-cat {
+  color: var(--cat-color, var(--accent));
+  background: color-mix(in srgb, var(--cat-color, var(--accent)) 12%, transparent);
+}
+
 .badge-mech {
   color: var(--accent);
   background: var(--accent-soft);

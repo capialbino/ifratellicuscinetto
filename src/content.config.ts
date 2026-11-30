@@ -10,7 +10,7 @@ const articles = defineCollection({
     pubDate: z.coerce.date(),
     updatedDate: z.coerce.date().optional(),
     author: z.enum(['federico-pappafava', 'alessandro-rossi', 'alessandro-capialbi']),
-    category: z.enum(['Meccanica', 'AI & Software', 'Meccatronica & Hybrid']),
+    category: z.string().min(1).max(60),
     tags: z.array(z.string()).default([]),
     level: z.enum(['Divulgativo', 'Intermedio', 'Tecnico / Avanzato']).default('Intermedio'),
     draft: z.boolean().default(false),

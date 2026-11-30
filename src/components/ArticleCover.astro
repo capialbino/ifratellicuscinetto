@@ -2,16 +2,18 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { withBase } from '../utils/paths';
+import { getCategoryInfo } from '../utils/articles';
 
 interface Props {
   slug?: string;
   coverImage?: string;
   title: string;
-  category: 'Meccanica' | 'AI & Software' | 'Meccatronica & Hybrid';
+  category: string;
   variant?: 'featured' | 'card';
 }
 
 const { slug, coverImage, title, category, variant = 'card' } = Astro.props;
+const catInfo = getCategoryInfo(category, 'it');
 const cleanSlug = slug ? slug.split('/').at(-1) : '';
 const uid = `${(cleanSlug || 'cover').replace(/[^a-z0-9-]/gi, '')}-${variant}`;
 const autoCoverExt = cleanSlug
@@ -54,7 +56,7 @@ if (isSafeCoverPath(coverImage)) {
 const isVideoCover = Boolean(resolvedSrc && /\.(mp4|webm)(?:[?#].*)?$/i.test(resolvedSrc));
 ---
 
-<div class:list={['article-cover', `cover-${variant}`, `cat-${category === 'Meccanica' ? 'mech' : category === 'AI & Software' ? 'ai' : 'hybrid'}`]}>
+<div class:list={['article-cover', `cover-${variant}`]} style={`color:${catInfo.color}`}>
   {resolvedSrc && isVideoCover ? (
     <video
       class="cover-video"
