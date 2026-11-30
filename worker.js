@@ -29,6 +29,8 @@ const API_CSP = "default-src 'none'; frame-ancestors 'none'";
 const SANDBOX_ASSET_CSP = "default-src 'none'; sandbox; frame-ancestors 'none'";
 const DEFAULT_PAGE_CSP =
   "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+const ADMIN_PAGE_CSP =
+  "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
 function withSecurityHeaders(response, isApi = false, pathname = '') {
   const headers = new Headers(response.headers);
@@ -46,7 +48,7 @@ function withSecurityHeaders(response, isApi = false, pathname = '') {
     headers.set('Content-Security-Policy', SANDBOX_ASSET_CSP);
   } else {
     if (!headers.has('Content-Security-Policy')) {
-      headers.set('Content-Security-Policy', DEFAULT_PAGE_CSP);
+      headers.set('Content-Security-Policy', pathname === '/admin' ? ADMIN_PAGE_CSP : DEFAULT_PAGE_CSP);
     }
     const contentType = (headers.get('Content-Type') || '').toLowerCase();
     if (contentType.includes('text/html')) {
