@@ -34,7 +34,7 @@ export const AUTHORS: Record<Author['id'], Author> = {
   'alessandro-capialbi': {
     id: 'alessandro-capialbi',
     name: 'Alessandro Capialbi',
-    role: 'Ingegnere Informatico & AI Engineer',
+    role: 'AI Engineer',
     discipline: 'Intelligenza Artificiale & Software',
     bio: 'Si occupa di intelligenza artificiale, sistemi software e applicazioni tecniche del machine learning.',
     initials: 'AC',
