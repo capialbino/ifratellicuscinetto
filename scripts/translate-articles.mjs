@@ -271,29 +271,61 @@ async function gtxTranslate(text) {
   return (data?.[0] || []).map((chunk) => chunk?.[0] || '').join('');
 }
 
+function splitOversizedParagraph(paragraph, maxLen = 850) {
+  if (paragraph.length <= maxLen) return [paragraph];
+  const sentences = paragraph.split(/(?<=[.!?])\s+/);
+  const parts = [];
+  let buf = '';
+  for (const s of sentences) {
+    if (s.length > maxLen) {
+      if (buf) {
+        parts.push(buf);
+        buf = '';
+      }
+      const words = s.split(/\s+/);
+      let wbuf = '';
+      for (const w of words) {
+        if ((wbuf + ' ' + w).trim().length > maxLen && wbuf) {
+          parts.push(wbuf);
+          wbuf = w;
+        } else {
+          wbuf = wbuf ? `${wbuf} ${w}` : w;
+        }
+      }
+      if (wbuf) parts.push(wbuf);
+      continue;
+    }
+    if ((buf + ' ' + s).trim().length > maxLen && buf) {
+      parts.push(buf);
+      buf = s;
+    } else {
+      buf = buf ? `${buf} ${s}` : s;
+    }
+  }
+  if (buf) parts.push(buf);
+  return parts;
+}
+
 async function translateWithGoogleFree(article) {
   const { text: protectedBody, tokens } = protectTechnicalSegments(
     article.body,
     (idx) => `[[KEEP_${idx}]]`
   );
 
-  // Chunk body by paragraphs (~1400 chars max per request)
-  const paragraphs = protectedBody.split(/\n{2,}/);
-  const chunks = [];
-  let current = '';
-  for (const p of paragraphs) {
-    if ((current + '\n\n' + p).length > 1400 && current) {
-      chunks.push(current);
-      current = p;
+  // Chunk body by paragraphs (~850 chars max per GET request, splitting long single paragraphs by sentence)
+  const rawParagraphs = protectedBody.split(/\n{2,}/);
+  const translatedParagraphs = [];
+  for (const p of rawParagraphs) {
+    if (p.length <= 850) {
+      translatedParagraphs.push(await gtxTranslate(p));
     } else {
-      current = current ? `${current}\n\n${p}` : p;
+      const subChunks = splitOversizedParagraph(p, 850);
+      const translatedSubs = [];
+      for (const sc of subChunks) {
+        translatedSubs.push(await gtxTranslate(sc));
+      }
+      translatedParagraphs.push(translatedSubs.join(' '));
     }
-  }
-  if (current) chunks.push(current);
-
-  const translatedChunks = [];
-  for (const chunk of chunks) {
-    translatedChunks.push(await gtxTranslate(chunk));
   }
 
   const [titleEn, descEn] = await Promise.all([
@@ -312,7 +344,7 @@ async function translateWithGoogleFree(article) {
   );
 
   const body = restoreTechnicalSegments(
-    translatedChunks.join('\n\n'),
+    translatedParagraphs.join('\n\n'),
     tokens,
     /\[\[\s*KEEP_(\d+)\s*\]\]/gi
   );

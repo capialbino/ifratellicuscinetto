@@ -318,6 +318,56 @@ export async function onRequestPost({ request, env }) {
   });
 }
 
+async function deletePathsInSingleCommit(env, branch, paths, message) {
+  if (!paths.length) return false;
+  const refRes = await githubRequest(env, `/git/ref/heads/${encodeURIComponent(branch)}`);
+  if (!refRes.ok) return false;
+  const refData = await refRes.json();
+  const headSha = refData?.object?.sha;
+  if (!headSha) return false;
+
+  const commitRes = await githubRequest(env, `/git/commits/${headSha}`);
+  if (!commitRes.ok) return false;
+  const commitData = await commitRes.json();
+  const baseTreeSha = commitData?.tree?.sha;
+  if (!baseTreeSha) return false;
+
+  const treeRes = await githubRequest(env, '/git/trees', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      base_tree: baseTreeSha,
+      tree: paths.map((p) => ({
+        path: p,
+        mode: '100644',
+        type: 'blob',
+        sha: null,
+      })),
+    }),
+  });
+  if (!treeRes.ok) return false;
+  const newTree = await treeRes.json();
+
+  const newCommitRes = await githubRequest(env, '/git/commits', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      message,
+      tree: newTree.sha,
+      parents: [headSha],
+    }),
+  });
+  if (!newCommitRes.ok) return false;
+  const newCommit = await newCommitRes.json();
+
+  const updateRefRes = await githubRequest(env, `/git/refs/heads/${encodeURIComponent(branch)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sha: newCommit.sha, force: false }),
+  });
+  return updateRefRes.ok;
+}
+
 export async function onRequestDelete({ request, env }) {
   const auth = await requireAuth(request, env);
   if (auth.error) return auth.error;
@@ -333,66 +383,57 @@ export async function onRequestDelete({ request, env }) {
   if (!slug) return jsonResponse({ error: 'Slug non valido.' }, 400);
 
   const { branch } = getRepoConfig(env);
-  let itPath = `src/content/articles/${slug}.md`;
-  let itGet = await githubRequest(env, `/contents/${itPath}?ref=${encodeURIComponent(branch)}`);
-  if (!itGet.ok) {
-    itPath = `src/content/articles/${slug}.mdx`;
-    itGet = await githubRequest(env, `/contents/${itPath}?ref=${encodeURIComponent(branch)}`);
-  }
-  if (!itGet.ok) {
-    return jsonResponse({ error: 'Articolo non trovato su GitHub.' }, 404);
-  }
-  const itData = await itGet.json();
-  const enPath = `src/content/articles/en/${slug}.md`;
-
-  const delIt = await githubRequest(env, `/contents/${itPath}`, {
-    method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      message: `elimina articolo: ${slug} (admin: ${auth.session.author})`,
-      sha: itData.sha,
-      branch,
-    }),
-  });
-
-  if (!delIt.ok) {
-    return jsonResponse({ error: 'Errore durante l\'eliminazione su GitHub.' }, delIt.status);
-  }
-
-  // Elimina anche eventuale traduzione inglese associata (.md o .mdx)
-  for (const enCandidate of [
+  const candidates = [
+    `src/content/articles/${slug}.md`,
+    `src/content/articles/${slug}.mdx`,
     `src/content/articles/en/${slug}.md`,
     `src/content/articles/en/${slug}.mdx`,
-  ]) {
-    const enGet = await githubRequest(env, `/contents/${enCandidate}?ref=${encodeURIComponent(branch)}`);
-    if (enGet.ok) {
-      const enData = await enGet.json();
-      await githubRequest(env, `/contents/${enCandidate}`, {
+    `public/covers/${slug}.svg`,
+  ];
+
+  const checks = await Promise.all(
+    candidates.map(async (p) => {
+      const res = await githubRequest(env, `/contents/${p}?ref=${encodeURIComponent(branch)}`);
+      if (!res.ok) return null;
+      const data = await res.json();
+      return { path: p, sha: data.sha };
+    })
+  );
+
+  const existing = checks.filter(Boolean);
+  const hasMainArticle = existing.some(
+    (item) =>
+      item.path === `src/content/articles/${slug}.md` ||
+      item.path === `src/content/articles/${slug}.mdx`
+  );
+  if (!hasMainArticle) {
+    return jsonResponse({ error: 'Articolo non trovato su GitHub.' }, 404);
+  }
+
+  const commitMsg = `elimina articolo: ${slug} (admin: ${auth.session.author})`;
+  const atomicOk = await deletePathsInSingleCommit(
+    env,
+    branch,
+    existing.map((item) => item.path),
+    commitMsg
+  );
+
+  if (!atomicOk) {
+    // Fallback REST sequenziale se il commit atomico trova un conflitto concorrente
+    for (const item of existing) {
+      const delRes = await githubRequest(env, `/contents/${item.path}`, {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          message: `elimina traduzione EN: ${slug} (admin: ${auth.session.author})`,
-          sha: enData.sha,
+          message: commitMsg,
+          sha: item.sha,
           branch,
         }),
       });
+      if (!delRes.ok && item.path.startsWith('src/content/articles/') && !item.path.includes('/en/')) {
+        return jsonResponse({ error: "Errore durante l'eliminazione su GitHub." }, delRes.status);
+      }
     }
-  }
-
-  // Elimina anche eventuale cover SVG associata
-  const coverPath = `public/covers/${slug}.svg`;
-  const coverGet = await githubRequest(env, `/contents/${coverPath}?ref=${encodeURIComponent(branch)}`);
-  if (coverGet.ok) {
-    const coverData = await coverGet.json();
-    await githubRequest(env, `/contents/${coverPath}`, {
-      method: 'DELETE',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        message: `elimina cover SVG: ${slug} (admin: ${auth.session.author})`,
-        sha: coverData.sha,
-        branch,
-      }),
-    });
   }
 
   return jsonResponse({ ok: true, slug });

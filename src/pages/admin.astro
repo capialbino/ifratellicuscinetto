@@ -970,7 +970,7 @@ const initialConfigJson = JSON.stringify(siteConfig);
       if (!res.ok) throw new Error(data.error || 'Errore eliminazione');
       await fetchArticles();
       resetFormForNew();
-      showBanner('Articolo eliminato correttamente.');
+      showBanner('Articolo eliminato su GitHub! Il sito pubblico si aggiornerà entro 1-2 minuti.');
     } catch (err: any) {
       showBanner(err?.message || 'Errore durante eliminazione.', true);
     } finally {
@@ -2214,7 +2214,7 @@ const initialConfigJson = JSON.stringify(siteConfig);
     border: 1px solid var(--border);
     border-radius: 14px;
     background: var(--bg);
-    overflow: hidden;
+    overflow: clip;
     transition: border-color 0.2s var(--ease-ive);
   }
 
@@ -2234,6 +2234,7 @@ const initialConfigJson = JSON.stringify(siteConfig);
     padding: 0.5rem 0.7rem;
     background: var(--bg-elevated);
     border-bottom: 1px solid var(--border);
+    border-radius: 13px 13px 0 0;
   }
 
   .format-toolbar {
@@ -2377,6 +2378,7 @@ const initialConfigJson = JSON.stringify(siteConfig);
     display: grid;
     grid-template-columns: 1fr;
     min-height: 480px;
+    border-radius: 0 0 13px 13px;
   }
 
   .workspace-panes.view-visual .markdown-input {
@@ -2395,6 +2397,7 @@ const initialConfigJson = JSON.stringify(siteConfig);
     background: var(--bg);
     font-size: 1.04rem;
     outline: none;
+    scroll-margin-top: 140px;
   }
 
   .visual-editor:empty::before {
@@ -2599,6 +2602,9 @@ const initialConfigJson = JSON.stringify(siteConfig);
   @media (max-width: 640px) {
     .meta-grid {
       grid-template-columns: 1fr;
+    }
+    .editor-toolbar-wrap {
+      position: static;
     }
   }
 </style>
