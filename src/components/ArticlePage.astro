@@ -100,9 +100,9 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
   const frames = Array.from(document.querySelectorAll<HTMLElement>('.model-3d-frame[data-src]'));
   if (frames.length > 0) {
     (async () => {
-      const [THREE, { OrbitControls }, { GLTFLoader }, { RoomEnvironment }] = await Promise.all([
+      const [THREE, { TrackballControls }, { GLTFLoader }, { RoomEnvironment }] = await Promise.all([
         import('three'),
-        import('three/examples/jsm/controls/OrbitControls.js'),
+        import('three/examples/jsm/controls/TrackballControls.js'),
         import('three/examples/jsm/loaders/GLTFLoader.js'),
         import('three/examples/jsm/environments/RoomEnvironment.js'),
       ]);
@@ -148,10 +148,19 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
         const labelSpan = document.createElement('span');
         labelSpan.textContent = label;
 
-        const hintSpan = document.createElement('span');
-        hintSpan.textContent = isEn ? 'Drag to rotate' : 'Trascina per ruotare';
+        const rightGroup = document.createElement('div');
+        rightGroup.className = 'model-3d-hud-actions';
 
-        hud.append(labelSpan, hintSpan);
+        const hintSpan = document.createElement('span');
+        hintSpan.textContent = isEn ? 'Drag 360° to rotate' : 'Trascina 360° per ruotare';
+
+        const resetBtn = document.createElement('button');
+        resetBtn.type = 'button';
+        resetBtn.className = 'model-3d-reset';
+        resetBtn.textContent = isEn ? 'Reset' : 'Reset';
+
+        rightGroup.append(hintSpan, resetBtn);
+        hud.append(labelSpan, rightGroup);
         frame.append(canvas, statusEl, hud);
 
         let renderer: InstanceType<typeof THREE.WebGLRenderer>;
@@ -184,19 +193,23 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
         const camera = new THREE.PerspectiveCamera(36, 16 / 10, 0.05, 200);
         camera.position.set(2.4, 1.7, 3.2);
 
-        const controls = new OrbitControls(camera, canvas);
-        controls.enableDamping = true;
-        controls.dampingFactor = 0.06;
-        controls.enableZoom = false;
+        // Luce solidale alla camera: il pezzo resta illuminato anche ruotandolo a 180° su X
+        const light = new THREE.DirectionalLight(0xffffff, 1.8);
+        light.position.set(3, 4, 5);
+        camera.add(light);
+        scene.add(camera);
 
-        const light = new THREE.DirectionalLight(0xffffff, 2.0);
-        light.position.set(4, 6, 5);
-        scene.add(light);
+        const controls = new TrackballControls(camera, canvas);
+        controls.rotateSpeed = 2.6;
+        controls.dynamicDampingFactor = 0.15;
+        controls.noZoom = true;
+        controls.noPan = true;
 
         let rafId: number | null = null;
         let isVisible = false;
         let isInteracting = false;
         let inTick = false;
+        let didChange = false;
         let contextLost = false;
         let isDisposed = false;
 
@@ -210,11 +223,12 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
         const tick = () => {
           rafId = null;
           if (isDisposed || contextLost || !isVisible) return;
+          didChange = false;
           inTick = true;
-          const changed = controls.update();
+          controls.update();
           inTick = false;
           renderer.render(scene, camera);
-          if (isInteracting || changed) {
+          if (isInteracting || didChange) {
             rafId = requestAnimationFrame(tick);
           }
         };
@@ -227,14 +241,21 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
         };
 
         controls.addEventListener('start', () => {
+          controls.handleResize();
           isInteracting = true;
           scheduleRender();
         });
         controls.addEventListener('change', () => {
-          scheduleRender();
+          if (inTick) didChange = true;
+          else scheduleRender();
         });
         controls.addEventListener('end', () => {
           isInteracting = false;
+          scheduleRender();
+        });
+
+        resetBtn.addEventListener('click', () => {
+          controls.reset();
           scheduleRender();
         });
 
@@ -245,6 +266,7 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
           camera.aspect = w / h;
           camera.updateProjectionMatrix();
           renderer.setSize(w, h, false);
+          controls.handleResize();
           scheduleRender();
         };
         const ro = new ResizeObserver(resize);
@@ -580,6 +602,7 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
     height: 100%;
     display: block;
     cursor: grab;
+    touch-action: none;
   }
 
   :global(.model-3d-canvas:active) {
@@ -618,6 +641,32 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
     padding: 0.24rem 0.65rem;
     border-radius: 980px;
     border: 1px solid var(--border);
+  }
+
+  :global(.model-3d-hud-actions) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  :global(.model-3d-reset) {
+    pointer-events: auto;
+    font-family: var(--font-sans);
+    font-size: 0.74rem;
+    font-weight: 500;
+    color: var(--text);
+    background: var(--bg-glass);
+    backdrop-filter: blur(10px);
+    padding: 0.24rem 0.65rem;
+    border-radius: 980px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: border-color 0.2s var(--ease-ive), color 0.2s var(--ease-ive);
+  }
+
+  :global(.model-3d-reset:hover) {
+    border-color: var(--accent);
+    color: var(--accent);
   }
 
   @media (max-width: 960px) {
