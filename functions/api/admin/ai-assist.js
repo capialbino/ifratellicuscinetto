@@ -150,8 +150,11 @@ export async function onRequestPost({ request, env }) {
     });
   } catch (err) {
     console.error('AI assist error:', err);
+    const msg = String(err?.message || '');
+    const statusMatch = msg.match(/Gemini API (\d{3})/);
+    const hint = statusMatch ? ` (Gemini HTTP ${statusMatch[1]})` : '';
     return jsonResponse(
-      { error: 'Errore durante l’elaborazione AI. Riprova tra poco.' },
+      { error: `Errore durante l’elaborazione AI${hint}. Riprova tra poco.` },
       500
     );
   }
