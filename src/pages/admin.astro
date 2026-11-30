@@ -256,6 +256,9 @@ const initialConfigJson = JSON.stringify(siteConfig);
 
                 <!-- Assistente AI -->
                 <div class="tb-group" role="group" aria-label="Assistente AI">
+                  <button type="button" id="ai-grammar-btn" class="tb-btn tb-label tb-ai-sec" title="Correggi grammatica, ortografia e punteggiatura senza cambiare la struttura">
+                    ✓ Correggi grammatica
+                  </button>
                   <button type="button" id="ai-format-btn" class="tb-btn tb-label tb-ai" title="Sistema impaginazione e formule matematiche con l'AI">
                     ✨ Formatta con AI
                   </button>
@@ -636,6 +639,7 @@ const initialConfigJson = JSON.stringify(siteConfig);
   }
 
   const uploadedImageCache = new Map<string, string>();
+  const aiGrammarBtn = document.getElementById('ai-grammar-btn') as HTMLButtonElement;
   const aiFormatBtn = document.getElementById('ai-format-btn') as HTMLButtonElement;
   const aiUndoBtn = document.getElementById('ai-undo-btn') as HTMLButtonElement;
   let lastAiSnapshot: {
@@ -1296,8 +1300,8 @@ const initialConfigJson = JSON.stringify(siteConfig);
     coverClearBtn.hidden = true;
   });
 
-  // Assistente AI
-  async function runAiFormat() {
+  // Assistente AI (Formatta / Correggi grammatica)
+  async function runAiAssist(mode: 'format' | 'grammar') {
     syncVisualToMarkdown();
     const body = bodyInput.value.trim();
     if (body.length < 3) {
@@ -1314,9 +1318,11 @@ const initialConfigJson = JSON.stringify(siteConfig);
       body: bodyInput.value,
     };
 
-    const origLabel = aiFormatBtn.textContent || '';
+    const activeBtn = mode === 'grammar' ? aiGrammarBtn : aiFormatBtn;
+    const origLabel = activeBtn.textContent || '';
     aiFormatBtn.disabled = true;
-    aiFormatBtn.textContent = 'Elaborazione AI...';
+    aiGrammarBtn.disabled = true;
+    activeBtn.textContent = mode === 'grammar' ? 'Correzione...' : 'Elaborazione AI...';
     hideBanner();
 
     try {
@@ -1324,7 +1330,7 @@ const initialConfigJson = JSON.stringify(siteConfig);
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          mode: 'format',
+          mode,
           title: titleInput.value.trim(),
           body,
         }),
@@ -1338,30 +1344,42 @@ const initialConfigJson = JSON.stringify(siteConfig);
         bodyInput.value = r.body;
         renderPreview();
       }
-      if (r.title && !titleInput.value.trim()) {
-        titleInput.value = r.title;
-        if (!editingSlug && !slugManuallyEdited) slugInput.value = slugify(r.title);
-      }
-      if (r.description) descInput.value = r.description;
-      if (Array.isArray(r.tags) && r.tags.length > 0) tagsInput.value = r.tags.join(', ');
-      if (r.category && ['Meccanica', 'AI & Software', 'Meccatronica & Hybrid'].includes(r.category)) {
-        categorySelect.value = r.category;
-      }
-      if (r.level && ['Divulgativo', 'Intermedio', 'Tecnico / Avanzato'].includes(r.level)) {
-        levelSelect.value = r.level;
+      if (mode === 'grammar') {
+        if (r.title && titleInput.value.trim()) {
+          titleInput.value = r.title;
+        }
+      } else {
+        if (r.title && !titleInput.value.trim()) {
+          titleInput.value = r.title;
+          if (!editingSlug && !slugManuallyEdited) slugInput.value = slugify(r.title);
+        }
+        if (r.description) descInput.value = r.description;
+        if (Array.isArray(r.tags) && r.tags.length > 0) tagsInput.value = r.tags.join(', ');
+        if (r.category && ['Meccanica', 'AI & Software', 'Meccatronica & Hybrid'].includes(r.category)) {
+          categorySelect.value = r.category;
+        }
+        if (r.level && ['Divulgativo', 'Intermedio', 'Tecnico / Avanzato'].includes(r.level)) {
+          levelSelect.value = r.level;
+        }
       }
 
       aiUndoBtn.hidden = false;
-      showBanner('Articolo formattato con AI. Controlla il testo o clicca "Ripristina" per tornare indietro.');
+      showBanner(
+        mode === 'grammar'
+          ? 'Grammatica corretta! Controlla il testo o clicca "Ripristina" per tornare indietro.'
+          : 'Articolo formattato con AI. Controlla il testo o clicca "Ripristina" per tornare indietro.'
+      );
     } catch (err: any) {
       showBanner(err?.message || 'Errore durante l’elaborazione AI.', true);
     } finally {
       aiFormatBtn.disabled = false;
-      aiFormatBtn.textContent = origLabel;
+      aiGrammarBtn.disabled = false;
+      activeBtn.textContent = origLabel;
     }
   }
 
-  aiFormatBtn?.addEventListener('click', runAiFormat);
+  aiGrammarBtn?.addEventListener('click', () => runAiAssist('grammar'));
+  aiFormatBtn?.addEventListener('click', () => runAiAssist('format'));
   aiUndoBtn?.addEventListener('click', () => {
     if (!lastAiSnapshot) return;
     titleInput.value = lastAiSnapshot.title;
@@ -2374,6 +2392,17 @@ const initialConfigJson = JSON.stringify(siteConfig);
 
   .tb-ai:hover {
     background: color-mix(in srgb, var(--accent) 18%, transparent);
+  }
+
+  .tb-ai-sec {
+    color: var(--accent-hybrid);
+    border-color: color-mix(in srgb, var(--accent-hybrid) 30%, var(--border));
+    background: var(--accent-hybrid-soft);
+    font-weight: 600;
+  }
+
+  .tb-ai-sec:hover {
+    background: color-mix(in srgb, var(--accent-hybrid) 18%, transparent);
   }
 
   .cover-upload-row {
