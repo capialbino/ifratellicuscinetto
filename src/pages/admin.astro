@@ -274,6 +274,23 @@ const initialConfigJson = JSON.stringify(siteConfig);
               </div>
             </div>
 
+            <div id="img-popover" class="img-popover" hidden role="toolbar" aria-label="Modifica immagine">
+              <button type="button" class="img-pop-btn" data-img-act="up" title="Sposta immagine su">↑</button>
+              <button type="button" class="img-pop-btn" data-img-act="down" title="Sposta immagine giù">↓</button>
+              <span class="img-pop-sep" aria-hidden="true"></span>
+              <button type="button" class="img-pop-btn" data-img-w="40" title="Larghezza 40%">40%</button>
+              <button type="button" class="img-pop-btn" data-img-w="60" title="Larghezza 60%">60%</button>
+              <button type="button" class="img-pop-btn" data-img-w="80" title="Larghezza 80%">80%</button>
+              <button type="button" class="img-pop-btn" data-img-w="100" title="Larghezza 100%">100%</button>
+              <span class="img-pop-sep" aria-hidden="true"></span>
+              <button type="button" class="img-pop-btn" data-img-align="left" title="Allinea a sinistra">Sx</button>
+              <button type="button" class="img-pop-btn" data-img-align="center" title="Centra">Centro</button>
+              <button type="button" class="img-pop-btn" data-img-align="right" title="Allinea a destra">Dx</button>
+              <span class="img-pop-sep" aria-hidden="true"></span>
+              <button type="button" class="img-pop-btn" data-img-act="alt" title="Modifica didascalia / testo alternativo">✎ Alt</button>
+              <button type="button" class="img-pop-btn is-danger" data-img-act="delete" title="Elimina immagine">✕</button>
+            </div>
+
             <div id="workspace-panes" class="workspace-panes view-visual">
               <div
                 id="visual-editor"
@@ -526,10 +543,17 @@ const initialConfigJson = JSON.stringify(siteConfig);
     filter: 'img',
     replacement: (_content, node) => {
       const el = node as HTMLImageElement;
-      const src = el.getAttribute('data-upload-url') || el.getAttribute('src') || '';
-      if (!src) return '';
+      const rawSrc = el.getAttribute('data-upload-url') || el.getAttribute('src') || '';
+      if (!rawSrc) return '';
+      const baseSrc = rawSrc.split('#')[0];
+      const w = el.dataset.imgW || '';
+      const align = el.dataset.imgAlign || '';
+      const params = new URLSearchParams();
+      if (['40', '60', '80'].includes(w)) params.set('w', w);
+      if (['left', 'right'].includes(align)) params.set('align', align);
+      const hash = params.toString() ? `#${params.toString()}` : '';
       const alt = (el.getAttribute('alt') || '').replace(/\]/g, '\\]');
-      return `![${alt}](${src})`;
+      return `![${alt}](${baseSrc}${hash})`;
     },
   });
 
@@ -778,17 +802,121 @@ const initialConfigJson = JSON.stringify(siteConfig);
       }
     }
 
-    // Ripristina le anteprime locali (dataUrl) delle immagini appena caricate prima del deploy
-    if (uploadedImageCache.size > 0) {
-      visualEditorEl.querySelectorAll('img').forEach((img) => {
-        const src = img.getAttribute('src') || '';
-        const cached = uploadedImageCache.get(src);
-        if (cached) {
-          img.setAttribute('data-upload-url', src);
-          img.src = cached;
-        }
-      });
+    // Applica opzioni dimensione/allineamento (#w=...&align=...), drag-and-drop e anteprime locali
+    visualEditorEl.querySelectorAll('img').forEach((img) => {
+      decorateEditorImage(img as HTMLImageElement);
+    });
+    clearImageSelection();
+  }
+
+  const wordEditorShell = document.querySelector('.word-editor-shell') as HTMLElement | null;
+  const imgPopover = document.getElementById('img-popover') as HTMLElement | null;
+  let selectedEditorImg: HTMLImageElement | null = null;
+  let draggedImgBlock: HTMLElement | null = null;
+
+  function applyImageVisualClasses(img: HTMLImageElement) {
+    img.classList.remove(
+      'img-w-40',
+      'img-w-60',
+      'img-w-80',
+      'img-w-100',
+      'img-align-left',
+      'img-align-center',
+      'img-align-right'
+    );
+    const w = ['40', '60', '80', '100'].includes(img.dataset.imgW || '') ? img.dataset.imgW! : '100';
+    const align = ['left', 'center', 'right'].includes(img.dataset.imgAlign || '')
+      ? img.dataset.imgAlign!
+      : 'center';
+    img.dataset.imgW = w;
+    img.dataset.imgAlign = align;
+    img.classList.add(`img-w-${w}`, `img-align-${align}`);
+  }
+
+  function decorateEditorImage(img: HTMLImageElement) {
+    const rawSrc = img.getAttribute('data-upload-url') || img.getAttribute('src') || '';
+    const [baseSrc, hashPart] = rawSrc.split('#');
+    if (hashPart) {
+      const params = new URLSearchParams(hashPart);
+      const w = params.get('w');
+      const align = params.get('align');
+      if (w && ['40', '60', '80', '100'].includes(w)) img.dataset.imgW = w;
+      if (align && ['left', 'center', 'right'].includes(align)) img.dataset.imgAlign = align;
     }
+    if (baseSrc && (baseSrc.startsWith('/uploads/') || baseSrc.startsWith('/covers/'))) {
+      img.setAttribute('data-upload-url', baseSrc);
+      const cached = uploadedImageCache.get(baseSrc);
+      if (cached) {
+        img.src = cached;
+      } else if (rawSrc.includes('#')) {
+        img.src = baseSrc;
+      }
+    }
+    img.draggable = true;
+    img.title = 'Clicca per spostare, ridimensionare o modificare (oppure trascina)';
+    applyImageVisualClasses(img);
+  }
+
+  function getDirectBlockFor(el: HTMLElement): HTMLElement | null {
+    let cur: HTMLElement | null = el;
+    while (cur && cur.parentElement && cur.parentElement !== visualEditorEl) {
+      cur = cur.parentElement;
+    }
+    if (!cur || cur.parentElement !== visualEditorEl) return null;
+    if (cur.tagName === 'IMG') {
+      const p = document.createElement('p');
+      cur.replaceWith(p);
+      p.appendChild(cur);
+      return p;
+    }
+    return cur;
+  }
+
+  function clearImageSelection() {
+    if (selectedEditorImg) {
+      selectedEditorImg.classList.remove('is-selected');
+      selectedEditorImg = null;
+    }
+    if (imgPopover) imgPopover.hidden = true;
+  }
+
+  function positionImagePopover() {
+    if (!selectedEditorImg || !imgPopover || !wordEditorShell) return;
+    if (!visualEditorEl.contains(selectedEditorImg)) {
+      clearImageSelection();
+      return;
+    }
+    imgPopover.hidden = false;
+    const shellRect = wordEditorShell.getBoundingClientRect();
+    const imgRect = selectedEditorImg.getBoundingClientRect();
+    const popW = imgPopover.offsetWidth || 380;
+    const popH = imgPopover.offsetHeight || 38;
+    const rawLeft = imgRect.left - shellRect.left + (imgRect.width - popW) / 2;
+    const clampedLeft = Math.max(8, Math.min(rawLeft, shellRect.width - popW - 8));
+    const toolbarEl = wordEditorShell.querySelector('.editor-toolbar-wrap') as HTMLElement | null;
+    const minTop = (toolbarEl?.offsetHeight || 44) + 8;
+    const preferredTop = imgRect.top - shellRect.top - popH - 8;
+    const top = preferredTop >= minTop ? preferredTop : imgRect.top - shellRect.top + 8;
+    imgPopover.style.left = `${Math.round(clampedLeft)}px`;
+    imgPopover.style.top = `${Math.round(top)}px`;
+
+    const w = selectedEditorImg.dataset.imgW || '100';
+    const align = selectedEditorImg.dataset.imgAlign || 'center';
+    imgPopover.querySelectorAll<HTMLButtonElement>('[data-img-w]').forEach((b) => {
+      b.classList.toggle('is-active', b.dataset.imgW === w);
+    });
+    imgPopover.querySelectorAll<HTMLButtonElement>('[data-img-align]').forEach((b) => {
+      b.classList.toggle('is-active', b.dataset.imgAlign === align);
+    });
+  }
+
+  function selectEditorImage(img: HTMLImageElement) {
+    if (selectedEditorImg && selectedEditorImg !== img) {
+      selectedEditorImg.classList.remove('is-selected');
+    }
+    selectedEditorImg = img;
+    selectedEditorImg.classList.add('is-selected');
+    positionImagePopover();
   }
 
   function syncVisualToMarkdown(): string {
@@ -1017,17 +1145,25 @@ const initialConfigJson = JSON.stringify(siteConfig);
 
         if (editorMode === 'visual') {
           visualEditorEl.focus();
+          restoreVisualSelection();
           const alt = escapeHtml(file.name.replace(/\.[^.]+$/, ''));
           document.execCommand(
             'insertHTML',
             false,
             `<p><img src="${escapeHtml(dataUrl)}" data-upload-url="${escapeHtml(imageUrl)}" alt="${alt}" /></p><p><br></p>`
           );
+          const inserted = Array.from(visualEditorEl.querySelectorAll('img')).find(
+            (el) => el.getAttribute('data-upload-url') === imageUrl
+          ) as HTMLImageElement | undefined;
+          if (inserted) {
+            decorateEditorImage(inserted);
+            selectEditorImage(inserted);
+          }
           syncVisualToMarkdown();
         } else {
           insertAtCursor(`\n![${file.name.replace(/\.[^.]+$/, '').replace(/\]/g, '\\]')}](${imageUrl})\n`);
         }
-        showBanner('Immagine caricata e inserita nell’articolo!');
+        showBanner('Immagine inserita! Cliccala per spostarla, ridimensionarla o cambiarne l’allineamento.');
       } catch (err: any) {
         showBanner(err?.message || 'Errore upload immagine.', true);
       }
@@ -1409,9 +1545,19 @@ const initialConfigJson = JSON.stringify(siteConfig);
     }
   });
 
-  // Click su una formula KaTeX in modalità visuale per modificarla
+  // Click su un'immagine o su una formula KaTeX in modalità visuale
   visualEditorEl.addEventListener('click', (e) => {
-    const chip = (e.target as HTMLElement).closest('.math-chip, .math-block-chip') as HTMLElement | null;
+    const target = e.target as HTMLElement;
+    const clickedImg = target.closest('img') as HTMLImageElement | null;
+    if (clickedImg && visualEditorEl.contains(clickedImg)) {
+      e.preventDefault();
+      decorateEditorImage(clickedImg);
+      selectEditorImage(clickedImg);
+      return;
+    }
+    clearImageSelection();
+
+    const chip = target.closest('.math-chip, .math-block-chip') as HTMLElement | null;
     if (!chip) return;
     const currentTex = chip.dataset.tex || '';
     const updated = prompt('Modifica formula LaTeX:', currentTex);
@@ -1424,6 +1570,137 @@ const initialConfigJson = JSON.stringify(siteConfig);
     const isBlock = chip.classList.contains('math-block-chip');
     chip.dataset.tex = clean;
     chip.innerHTML = katex.renderToString(clean, { displayMode: isBlock, throwOnError: false, trust: false });
+  });
+
+  // Azioni della barra fluttuante immagini (sposta su/giù, ridimensiona, allinea, alt, elimina)
+  imgPopover?.addEventListener('mousedown', (e) => e.preventDefault());
+  imgPopover?.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null;
+    if (!btn || !selectedEditorImg) return;
+    const img = selectedEditorImg;
+
+    if (btn.dataset.imgW) {
+      img.dataset.imgW = btn.dataset.imgW;
+      applyImageVisualClasses(img);
+      syncVisualToMarkdown();
+      positionImagePopover();
+      return;
+    }
+
+    if (btn.dataset.imgAlign) {
+      img.dataset.imgAlign = btn.dataset.imgAlign;
+      applyImageVisualClasses(img);
+      syncVisualToMarkdown();
+      positionImagePopover();
+      return;
+    }
+
+    const act = btn.dataset.imgAct;
+    if (act === 'up' || act === 'down') {
+      const block = getDirectBlockFor(img);
+      if (!block) return;
+      if (act === 'up' && block.previousElementSibling) {
+        block.previousElementSibling.before(block);
+      } else if (act === 'down' && block.nextElementSibling) {
+        block.nextElementSibling.after(block);
+      }
+      syncVisualToMarkdown();
+      block.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      requestAnimationFrame(() => positionImagePopover());
+      return;
+    }
+
+    if (act === 'alt') {
+      const currentAlt = img.getAttribute('alt') || '';
+      const nextAlt = prompt('Descrizione / testo alternativo dell’immagine:', currentAlt);
+      if (nextAlt !== null) {
+        img.setAttribute('alt', nextAlt.trim());
+        syncVisualToMarkdown();
+      }
+      return;
+    }
+
+    if (act === 'delete') {
+      const block = getDirectBlockFor(img);
+      if (block && block.textContent?.trim() === '' && block.querySelectorAll('img').length <= 1) {
+        block.remove();
+      } else {
+        img.remove();
+      }
+      clearImageSelection();
+      syncVisualToMarkdown();
+    }
+  });
+
+  // Drag & drop diretto delle immagini tra i blocchi dell'editor visuale
+  function clearDropIndicators() {
+    visualEditorEl
+      .querySelectorAll('.drop-before, .drop-after')
+      .forEach((el) => el.classList.remove('drop-before', 'drop-after'));
+  }
+
+  visualEditorEl.addEventListener('dragstart', (e) => {
+    const img = (e.target as HTMLElement)?.closest('img') as HTMLImageElement | null;
+    if (!img || !visualEditorEl.contains(img)) return;
+    draggedImgBlock = getDirectBlockFor(img);
+    if (!draggedImgBlock) return;
+    selectEditorImage(img);
+    if (e.dataTransfer) {
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', 'ifc-image-move');
+    }
+  });
+
+  visualEditorEl.addEventListener('dragover', (e) => {
+    if (!draggedImgBlock) return;
+    const targetBlock = getDirectBlockFor(e.target as HTMLElement);
+    if (!targetBlock || targetBlock === draggedImgBlock) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+    clearDropIndicators();
+    const rect = targetBlock.getBoundingClientRect();
+    const after = e.clientY > rect.top + rect.height / 2;
+    targetBlock.classList.add(after ? 'drop-after' : 'drop-before');
+  });
+
+  visualEditorEl.addEventListener('drop', (e) => {
+    if (!draggedImgBlock) return;
+    const targetBlock = getDirectBlockFor(e.target as HTMLElement);
+    clearDropIndicators();
+    if (!targetBlock || targetBlock === draggedImgBlock) {
+      draggedImgBlock = null;
+      return;
+    }
+    e.preventDefault();
+    const rect = targetBlock.getBoundingClientRect();
+    const after = e.clientY > rect.top + rect.height / 2;
+    if (after) targetBlock.after(draggedImgBlock);
+    else targetBlock.before(draggedImgBlock);
+    draggedImgBlock = null;
+    syncVisualToMarkdown();
+    requestAnimationFrame(() => positionImagePopover());
+  });
+
+  visualEditorEl.addEventListener('dragend', () => {
+    draggedImgBlock = null;
+    clearDropIndicators();
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!selectedEditorImg) return;
+    const t = e.target as Node;
+    if (visualEditorEl.contains(t) || imgPopover?.contains(t)) return;
+    clearImageSelection();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && selectedEditorImg) {
+      clearImageSelection();
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    if (selectedEditorImg) positionImagePopover();
   });
 
   // Dropdown stile paragrafo (stile Word: Testo normale / Titolo / Sottotitolo / Citazione)
@@ -1671,6 +1948,7 @@ const initialConfigJson = JSON.stringify(siteConfig);
       const nextMode = ((tab as HTMLElement).dataset.view === 'markdown' ? 'markdown' : 'visual') as 'visual' | 'markdown';
       if (nextMode === editorMode) return;
       if (nextMode === 'markdown') {
+        clearImageSelection();
         syncVisualToMarkdown();
       } else {
         renderPreview();
@@ -2270,11 +2548,89 @@ const initialConfigJson = JSON.stringify(siteConfig);
 
   /* Unified Word-like document editor shell */
   .word-editor-shell {
+    position: relative;
     border: 1px solid var(--border);
     border-radius: 14px;
     background: var(--bg);
     overflow: clip;
     transition: border-color 0.2s var(--ease-ive);
+  }
+
+  .img-popover {
+    position: absolute;
+    z-index: 25;
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.3rem 0.4rem;
+    border-radius: 10px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-md);
+  }
+
+  .img-pop-btn {
+    height: 28px;
+    padding: 0 0.48rem;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .img-pop-btn:hover {
+    background: var(--bg-subtle);
+  }
+
+  .img-pop-btn.is-active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+
+  .img-pop-btn.is-danger {
+    color: #ef4444;
+  }
+
+  .img-pop-btn.is-danger:hover {
+    background: rgba(220, 38, 38, 0.12);
+  }
+
+  .img-pop-sep {
+    width: 1px;
+    height: 16px;
+    margin: 0 0.12rem;
+    background: var(--border-strong);
+    opacity: 0.5;
+  }
+
+  :global(.visual-editor img) {
+    cursor: grab;
+    transition: outline-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  :global(.visual-editor img:hover) {
+    outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    outline-offset: 2px;
+  }
+
+  :global(.visual-editor img.is-selected) {
+    outline: 2.5px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  :global(.visual-editor .drop-before) {
+    box-shadow: 0 -3px 0 0 var(--accent);
+  }
+
+  :global(.visual-editor .drop-after) {
+    box-shadow: 0 3px 0 0 var(--accent);
   }
 
   .word-editor-shell:focus-within {

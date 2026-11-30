@@ -438,6 +438,39 @@ html.dark .prose pre[data-language] span {
   box-shadow: var(--shadow-sm);
 }
 
+.prose img.img-w-40 {
+  width: 40%;
+}
+.prose img.img-w-60 {
+  width: 60%;
+}
+.prose img.img-w-80 {
+  width: 80%;
+}
+.prose img.img-w-100 {
+  width: 100%;
+}
+.prose img.img-align-left {
+  margin-left: 0;
+  margin-right: auto;
+}
+.prose img.img-align-center {
+  margin-left: auto;
+  margin-right: auto;
+}
+.prose img.img-align-right {
+  margin-left: auto;
+  margin-right: 0;
+}
+
+@media (max-width: 640px) {
+  .prose img.img-w-40,
+  .prose img.img-w-60,
+  .prose img.img-w-80 {
+    width: 100%;
+  }
+}
+
 .prose .article-video {
   width: 100%;
   display: block;

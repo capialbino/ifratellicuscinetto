@@ -105,8 +105,27 @@ function rehypePrefixUploadsBase() {
     const visit = (node) => {
       if (node?.type === 'element' && node.tagName === 'img') {
         const src = node.properties?.src;
-        if (prefix && isSafeUploadsPath(src)) {
-          node.properties.src = `${prefix}${src}`;
+        if (isSafeUploadsPath(src)) {
+          const parsed = new URL(src, 'https://example.invalid');
+          const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ''));
+          const rawW = hashParams.get('w');
+          const rawAlign = hashParams.get('align');
+          const validW = ['40', '60', '80', '100'].includes(rawW || '') ? rawW : null;
+          const validAlign = ['left', 'center', 'right'].includes(rawAlign || '') ? rawAlign : null;
+
+          const cleanPath = `${parsed.pathname}${parsed.search}`;
+          node.properties.src = prefix ? `${prefix}${cleanPath}` : cleanPath;
+
+          if (validW || validAlign) {
+            const existing = Array.isArray(node.properties.className)
+              ? [...node.properties.className]
+              : typeof node.properties.className === 'string'
+                ? node.properties.className.split(/\s+/).filter(Boolean)
+                : [];
+            if (validW) existing.push(`img-w-${validW}`);
+            if (validAlign) existing.push(`img-align-${validAlign}`);
+            node.properties.className = existing;
+          }
         }
       }
       if (node?.type === 'element' && node.tagName === 'a') {
