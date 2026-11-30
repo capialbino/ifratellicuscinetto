@@ -5,6 +5,7 @@ import {
   githubRequest,
   jsonResponse,
   parseMarkdownDocument,
+  readJsonWithByteLimit,
   sanitizeSlug,
   serializeArticleMarkdown,
   utf8ToBase64,
@@ -264,9 +265,12 @@ export async function onRequestPost({ request, env }) {
 
   let payload;
   try {
-    const raw = await request.json();
+    const raw = await readJsonWithByteLimit(request, 256 * 1024);
     payload = validateArticlePayload(raw, auth.session.author);
   } catch (err) {
+    if (err?.code === 'PAYLOAD_TOO_LARGE') {
+      return jsonResponse({ error: 'Articolo troppo grande (massimo 256 KB).' }, 413);
+    }
     return jsonResponse({ error: err.message || 'Dati articolo non validi.' }, 400);
   }
 
@@ -385,8 +389,11 @@ export async function onRequestDelete({ request, env }) {
 
   let body;
   try {
-    body = await request.json();
-  } catch {
+    body = await readJsonWithByteLimit(request, 4096);
+  } catch (err) {
+    if (err?.code === 'PAYLOAD_TOO_LARGE') {
+      return jsonResponse({ error: 'Richiesta troppo grande.' }, 413);
+    }
     return jsonResponse({ error: 'Richiesta JSON non valida.' }, 400);
   }
 

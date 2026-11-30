@@ -4,6 +4,7 @@ import {
   getRepoConfig,
   githubRequest,
   jsonResponse,
+  readJsonWithByteLimit,
   utf8ToBase64,
 } from '../../../lib/admin-server.js';
 
@@ -101,8 +102,11 @@ export async function onRequestPost({ request, env }) {
 
   let body;
   try {
-    body = await request.json();
-  } catch {
+    body = await readJsonWithByteLimit(request, 32 * 1024);
+  } catch (err) {
+    if (err?.code === 'PAYLOAD_TOO_LARGE') {
+      return jsonResponse({ error: 'Configurazione troppo grande (massimo 32 KB).' }, 413);
+    }
     return jsonResponse({ error: 'JSON non valido.' }, 400);
   }
 

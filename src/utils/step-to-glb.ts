@@ -211,36 +211,15 @@ export function arrayBufferToBase64(buffer: ArrayBuffer): string {
 }
 
 let cachedWorker: Worker | null = null;
-let cachedWorkerUrl: string | null = null;
+
+function getWorkerScriptUrl(): string {
+  const basePrefix = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '');
+  return new URL(`${basePrefix}/workers/occt-step-worker.js`, window.location.origin).href;
+}
 
 function getOcctWorker(): Worker {
   if (cachedWorker) return cachedWorker;
-
-  const absJsUrl = new URL(occtJsUrl, window.location.href).href;
-  const absWasmUrl = new URL(occtWasmUrl, window.location.href).href;
-
-  const workerSource = `
-    importScripts(${JSON.stringify(absJsUrl)});
-    let occtPromise = null;
-    self.onmessage = async function (ev) {
-      try {
-        if (!occtPromise) {
-          occtPromise = occtimportjs({
-            locateFile: function () { return ${JSON.stringify(absWasmUrl)}; }
-          });
-        }
-        const occt = await occtPromise;
-        const result = occt.ReadStepFile(new Uint8Array(ev.data.buffer), ev.data.params || null);
-        self.postMessage({ ok: true, result: result });
-      } catch (err) {
-        self.postMessage({ ok: false, error: String(err && err.message ? err.message : err) });
-      }
-    };
-  `;
-
-  const blob = new Blob([workerSource], { type: 'application/javascript' });
-  cachedWorkerUrl = URL.createObjectURL(blob);
-  cachedWorker = new Worker(cachedWorkerUrl);
+  cachedWorker = new Worker(getWorkerScriptUrl());
   return cachedWorker;
 }
 
@@ -248,10 +227,6 @@ function resetWorker() {
   if (cachedWorker) {
     cachedWorker.terminate();
     cachedWorker = null;
-  }
-  if (cachedWorkerUrl) {
-    URL.revokeObjectURL(cachedWorkerUrl);
-    cachedWorkerUrl = null;
   }
 }
 
@@ -262,6 +237,8 @@ function tessellateStepInWorker(
   return new Promise((resolve, reject) => {
     const worker = getOcctWorker();
     const copy = stepBuffer.slice(0);
+    const absJsUrl = new URL(occtJsUrl, window.location.href).href;
+    const absWasmUrl = new URL(occtWasmUrl, window.location.href).href;
 
     const onMessage = (ev: MessageEvent) => {
       cleanup();
@@ -285,7 +262,7 @@ function tessellateStepInWorker(
 
     worker.addEventListener('message', onMessage);
     worker.addEventListener('error', onError);
-    worker.postMessage({ buffer: copy, params }, [copy]);
+    worker.postMessage({ jsUrl: absJsUrl, wasmUrl: absWasmUrl, buffer: copy, params }, [copy]);
   });
 }
 

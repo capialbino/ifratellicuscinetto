@@ -1,6 +1,7 @@
 import {
   getAuthenticatedSession,
   jsonResponse,
+  readJsonWithByteLimit,
   VALID_CATEGORIES,
   VALID_LEVELS,
 } from '../../../lib/admin-server.js';
@@ -37,8 +38,11 @@ export async function onRequestPost({ request, env }) {
 
   let payload;
   try {
-    payload = await request.json();
-  } catch {
+    payload = await readJsonWithByteLimit(request, 128 * 1024);
+  } catch (err) {
+    if (err?.code === 'PAYLOAD_TOO_LARGE') {
+      return jsonResponse({ error: 'Testo troppo grande (massimo 128 KB).' }, 413);
+    }
     return jsonResponse({ error: 'Richiesta JSON non valida.' }, 400);
   }
 

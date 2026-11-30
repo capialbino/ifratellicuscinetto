@@ -3,6 +3,7 @@ import {
   getRepoConfig,
   githubRequest,
   jsonResponse,
+  readJsonWithByteLimit,
   sanitizeFilename,
   sanitizeSlug,
 } from '../../../lib/admin-server.js';
@@ -72,37 +73,6 @@ function hasValidMagicBytes(ext, contentBase64) {
     return b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3;
   }
   return false;
-}
-
-async function readJsonWithByteLimit(request, maxBytes) {
-  if (!request.body) return null;
-  const reader = request.body.getReader();
-  const chunks = [];
-  let total = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > maxBytes) {
-        await reader.cancel().catch(() => {});
-        const err = new Error('PAYLOAD_TOO_LARGE');
-        err.code = 'PAYLOAD_TOO_LARGE';
-        throw err;
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  const merged = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    merged.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  const text = new TextDecoder().decode(merged);
-  return JSON.parse(text);
 }
 
 export async function onRequestPost({ request, env }) {

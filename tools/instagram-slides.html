@@ -1,0 +1,1515 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Instagram Slide Studio — I Fratelli Cuscinetto</title>
+  <style>
+    :root {
+      --bg: #f5f5f7;
+      --surface: #ffffff;
+      --subtle: #ebebf0;
+      --text: #1d1d1f;
+      --muted: #6e6e73;
+      --border: rgba(29, 29, 31, 0.1);
+      --accent: #0071e3;
+      --radius: 14px;
+      --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', Roboto, sans-serif;
+      --mono: 'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+      padding: 0.7rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-weight: 650;
+      font-size: 0.96rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand small {
+      display: block;
+      font-weight: 450;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.48rem 0.9rem;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn:hover { background: var(--subtle); }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: transparent;
+      color: #fff;
+    }
+
+    .btn-primary:hover { opacity: 0.92; background: var(--accent); }
+
+    .btn-danger {
+      color: #dc2626;
+      border-color: rgba(220, 38, 38, 0.25);
+    }
+
+    .btn-sm { padding: 0.34rem 0.62rem; font-size: 0.76rem; }
+
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 245px minmax(320px, 430px) minmax(0, 1fr);
+      gap: 1.15rem;
+      padding: 1.15rem;
+      max-width: 1580px;
+      width: 100%;
+      margin: 0 auto;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.03);
+    }
+
+    .panel h2 {
+      margin: 0 0 0.75rem;
+      font-size: 0.86rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .slides-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      max-height: calc(100vh - 210px);
+      overflow-y: auto;
+    }
+
+    .slide-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.45rem;
+      padding: 0.6rem 0.7rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .slide-chip.active {
+      border-color: var(--accent);
+      background: rgba(0, 113, 227, 0.07);
+    }
+
+    .slide-chip-main {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .slide-chip-num {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+    }
+
+    .slide-chip-title {
+      font-size: 0.82rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .slide-chip-controls {
+      display: flex;
+      gap: 0.2rem;
+    }
+
+    .icon-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.72rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-btn:hover { background: var(--subtle); }
+
+    .add-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.4rem;
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .form-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.65rem;
+    }
+
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 0.55rem 0.7rem;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 0.86rem;
+      outline: none;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 76px;
+      line-height: 1.48;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      background: var(--surface);
+    }
+
+    .sym-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      margin-top: 0.2rem;
+    }
+
+    .sym-btn {
+      padding: 0.16rem 0.42rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+
+    .sym-btn:hover { background: var(--subtle); }
+
+    .section-divider {
+      border: 0;
+      border-top: 1px solid var(--border);
+      margin: 0.25rem 0;
+    }
+
+    .preview-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.85rem;
+      position: sticky;
+      top: 74px;
+    }
+
+    .preview-stage {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #e5e5ea;
+      border-radius: 12px;
+      padding: 1rem;
+      overflow: hidden;
+    }
+
+    #preview-canvas {
+      max-width: 100%;
+      max-height: calc(100vh - 210px);
+      width: auto;
+      height: auto;
+      border-radius: 8px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.18);
+      display: block;
+    }
+
+    .preview-meta {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .img-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 1120px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .preview-panel {
+        position: static;
+        order: -1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <circle cx="32" cy="32" r="26" stroke="#1d1d1f" stroke-width="2.6" />
+        <circle cx="32" cy="32" r="12" stroke="#1d1d1f" stroke-width="2.4" />
+        <circle cx="32" cy="13" r="2.8" fill="#1d1d1f" />
+        <circle cx="48.5" cy="22.5" r="2.8" fill="#0071e3" />
+        <circle cx="48.5" cy="41.5" r="2.8" fill="#1d1d1f" />
+        <circle cx="32" cy="51" r="2.8" fill="#0071e3" />
+        <circle cx="15.5" cy="41.5" r="2.8" fill="#1d1d1f" />
+        <circle cx="15.5" cy="22.5" r="2.8" fill="#0071e3" />
+      </svg>
+      <div>
+        I Fratelli Cuscinetto — Slide Studio
+        <small>Template Instagram 1080×1350 (4:5) &amp; 1080×1080 · Export PNG offline</small>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <button type="button" class="btn" id="btn-save-json">Salva JSON</button>
+      <label class="btn">
+        Carica JSON
+        <input type="file" id="input-load-json" accept="application/json,.json" hidden />
+      </label>
+      <button type="button" class="btn" id="btn-export-one">Esporta questa slide (PNG)</button>
+      <button type="button" class="btn btn-primary" id="btn-export-all">Esporta tutte le slide</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Colonna 1: Elenco slide & impostazioni globali -->
+    <aside class="panel">
+      <h2>
+        <span>Carosello (<span id="slides-count">0</span>)</span>
+      </h2>
+      <div id="slides-list" class="slides-list"></div>
+
+      <div class="add-grid">
+        <button type="button" class="btn btn-sm" data-add-type="cover">+ Copertina</button>
+        <button type="button" class="btn btn-sm" data-add-type="concept">+ Concetto</button>
+        <button type="button" class="btn btn-sm" data-add-type="formula">+ Formula</button>
+        <button type="button" class="btn btn-sm" data-add-type="compare">+ Confronto</button>
+        <button type="button" class="btn btn-sm" data-add-type="outro" style="grid-column:1/-1">+ Slide finale CTA</button>
+      </div>
+
+      <hr class="section-divider" style="margin:0.9rem 0" />
+
+      <div class="form-stack">
+        <label class="field">
+          Tema brand
+          <select id="global-theme">
+            <option value="alabaster">Alabaster (Chiaro Apple)</option>
+            <option value="obsidian">Obsidian (Scuro elegante)</option>
+            <option value="ceramic">Warm Ceramic (Editoriale)</option>
+          </select>
+        </label>
+
+        <label class="field">
+          Area / Colore accento
+          <select id="global-category">
+            <option value="hybrid">Meccanica × AI (Verde Petrolio)</option>
+            <option value="mech">Meccanica (Arancio Rame)</option>
+            <option value="ai">AI &amp; Software (Blu Elettrico)</option>
+          </select>
+        </label>
+
+        <div class="row-2">
+          <label class="field">
+            Formato
+            <select id="global-format">
+              <option value="4:5">4:5 (1080×1350)</option>
+              <option value="1:1">1:1 (1080×1080)</option>
+            </select>
+          </label>
+
+          <label class="field">
+            Autore
+            <select id="global-author">
+              <option value="team">I Fratelli Cuscinetto</option>
+              <option value="fp">Federico Pappafava</option>
+              <option value="ar">Alessandro Rossi</option>
+              <option value="ac">Alessandro Capialbi</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="field">
+          Handle / Footer sito
+          <input type="text" id="global-handle" value="@ifratellicuscinetto · ifratellicuscinetto.com" />
+        </label>
+      </div>
+    </aside>
+
+    <!-- Colonna 2: Editor slide attiva -->
+    <section class="panel">
+      <h2>
+        <span>Modifica Slide <span id="active-slide-label">01</span></span>
+        <button type="button" class="btn btn-sm btn-danger" id="btn-delete-slide">Elimina</button>
+      </h2>
+
+      <div class="form-stack">
+        <div class="row-2">
+          <label class="field">
+            Layout slide
+            <select id="field-type">
+              <option value="cover">Copertina</option>
+              <option value="concept">Concetto + Nota</option>
+              <option value="formula">Formula / Fisica</option>
+              <option value="compare">Confronto 2 colonne</option>
+              <option value="outro">Chiusura / CTA</option>
+            </select>
+          </label>
+
+          <label class="field">
+            Etichetta / Kicker
+            <input type="text" id="field-kicker" placeholder="Es. MECCANICA · 01" />
+          </label>
+        </div>
+
+        <label class="field">
+          Titolo principale
+          <textarea id="field-title" rows="2" placeholder="Titolo incisivo (max 2-3 righe)"></textarea>
+        </label>
+
+        <label class="field" id="wrap-body">
+          Testo principale (vai a capo per nuovi paragrafi)
+          <textarea id="field-body" rows="4" placeholder="Spiegazione chiara, concreta e diretta..."></textarea>
+        </label>
+
+        <label class="field" id="wrap-formula" hidden>
+          Formula / Codice in evidenza
+          <textarea id="field-formula" rows="2" style="font-family:var(--mono)" placeholder="Es. σ = F / A   oppure   p₀ = 3F / (2πab)"></textarea>
+          <div class="sym-bar" id="sym-bar">
+            <button type="button" class="sym-btn">σ</button>
+            <button type="button" class="sym-btn">τ</button>
+            <button type="button" class="sym-btn">ε</button>
+            <button type="button" class="sym-btn">Δ</button>
+            <button type="button" class="sym-btn">α</button>
+            <button type="button" class="sym-btn">ω</button>
+            <button type="button" class="sym-btn">π</button>
+            <button type="button" class="sym-btn">η</button>
+            <button type="button" class="sym-btn">±</button>
+            <button type="button" class="sym-btn">×</button>
+            <button type="button" class="sym-btn">≈</button>
+            <button type="button" class="sym-btn">≤</button>
+            <button type="button" class="sym-btn">≥</button>
+            <button type="button" class="sym-btn">²</button>
+            <button type="button" class="sym-btn">³</button>
+            <button type="button" class="sym-btn">₀</button>
+            <button type="button" class="sym-btn">√</button>
+            <button type="button" class="sym-btn">→</button>
+          </div>
+        </label>
+
+        <div id="wrap-compare" class="form-stack" hidden>
+          <div class="row-2">
+            <label class="field">
+              Titolo colonna sinistra
+              <input type="text" id="field-left-title" placeholder="Es. Sul CAD" />
+            </label>
+            <label class="field">
+              Titolo colonna destra
+              <input type="text" id="field-right-title" placeholder="Es. In officina" />
+            </label>
+          </div>
+          <div class="row-2">
+            <label class="field">
+              Punti sinistra (1 per riga)
+              <textarea id="field-left-items" rows="4"></textarea>
+            </label>
+            <label class="field">
+              Punti destra (1 per riga)
+              <textarea id="field-right-items" rows="4"></textarea>
+            </label>
+          </div>
+        </div>
+
+        <label class="field" id="wrap-callout">
+          Box nota / takeaway (opzionale)
+          <textarea id="field-callout" rows="2" placeholder="Regola pratica, intuizione chiave o call-to-action..."></textarea>
+        </label>
+
+        <div class="field" id="wrap-image">
+          <span style="font-size:0.78rem;font-weight:600;color:var(--muted)">Immagine opzionale (foto, grafico, schema)</span>
+          <div class="img-row">
+            <label class="btn btn-sm">
+              Carica immagine
+              <input type="file" id="field-image-input" accept="image/*" hidden />
+            </label>
+            <button type="button" class="btn btn-sm" id="btn-clear-image" hidden>Rimuovi immagine</button>
+            <span id="image-status" style="font-size:0.75rem;color:var(--muted)">Grafica vettoriale automatica</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Colonna 3: Anteprima 1:1 -->
+    <section class="panel preview-panel">
+      <div class="preview-meta">
+        <span>Anteprima pixel-perfect (identica al PNG esportato)</span>
+        <span id="preview-res" style="font-family:var(--mono)">1080 × 1350 px</span>
+      </div>
+      <div class="preview-stage">
+        <canvas id="preview-canvas" width="1080" height="1350"></canvas>
+      </div>
+      <div class="preview-meta">
+        <span>Suggerimento: tieni i titoli sotto le 10 parole per massima leggibilità su mobile.</span>
+        <div>
+          <button type="button" class="btn btn-sm" id="btn-prev-slide">← Precedente</button>
+          <button type="button" class="btn btn-sm" id="btn-next-slide">Successiva →</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const THEMES = {
+      alabaster: {
+        bg: '#f5f5f7',
+        card: '#ffffff',
+        subtle: '#e9e9ef',
+        text: '#1d1d1f',
+        muted: '#636368',
+        border: 'rgba(29, 29, 31, 0.11)',
+        grid: 'rgba(29, 29, 31, 0.045)',
+      },
+      obsidian: {
+        bg: '#09090b',
+        card: '#141418',
+        subtle: '#1e1e24',
+        text: '#f5f5f7',
+        muted: '#9d9da6',
+        border: 'rgba(255, 255, 255, 0.11)',
+        grid: 'rgba(255, 255, 255, 0.045)',
+      },
+      ceramic: {
+        bg: '#f6f4ef',
+        card: '#fffefa',
+        subtle: '#eae5db',
+        text: '#1b1a18',
+        muted: '#666159',
+        border: 'rgba(27, 26, 24, 0.11)',
+        grid: 'rgba(27, 26, 24, 0.045)',
+      },
+    };
+
+    const CATEGORIES = {
+      hybrid: { label: 'MECCANICA × AI', light: '#0f766e', dark: '#30d158' },
+      mech: { label: 'INGEGNERIA MECCANICA', light: '#c85a17', dark: '#f97316' },
+      ai: { label: 'AI & SOFTWARE', light: '#0071e3', dark: '#2997ff' },
+    };
+
+    const AUTHORS = {
+      team: { name: 'I Fratelli Cuscinetto', role: 'Meccanica · AI · Industria', initials: 'IFC' },
+      fp: { name: 'Federico Pappafava', role: 'Ingegnere Meccanico · Turbomacchine', initials: 'FP' },
+      ar: { name: 'Alessandro Rossi', role: 'Ingegnere Meccanico', initials: 'AR' },
+      ac: { name: 'Alessandro Capialbi', role: 'Ingegnere Informatico & AI', initials: 'AC' },
+    };
+
+    const SLIDE_TEMPLATES = {
+      cover: {
+        type: 'cover',
+        kicker: 'INGEGNERIA MECCANICA',
+        title: 'Perché un materiale si rompe (e cosa misura davvero la prova a trazione)',
+        body: 'Dall’elastico che si spezza alle curve sforzo-deformazione: i numeri che governano ogni progetto statico.',
+        formula: '',
+        callout: 'Scorri per la spiegazione completa →',
+        leftTitle: '',
+        rightTitle: '',
+        leftItems: '',
+        rightItems: '',
+        imageDataUrl: '',
+      },
+      concept: {
+        type: 'concept',
+        kicker: '01 · IL CONCETTO',
+        title: 'Due numeri decidono tutto: snervamento e rottura',
+        body: 'In fase di dimensionamento statico non basta sapere quando un pezzo si spezza.\n\nPrima della rottura arriva lo snervamento: il punto in cui il materiale si deforma in modo permanente e il componente smette di funzionare.',
+        formula: '',
+        callout: 'Regola d’oro: nella maggior parte delle macchine si progetta ben sotto lo snervamento, con un margine di sicurezza adeguato.',
+        leftTitle: '',
+        rightTitle: '',
+        leftItems: '',
+        rightItems: '',
+        imageDataUrl: '',
+      },
+      formula: {
+        type: 'formula',
+        kicker: '02 · LA FISICA',
+        title: 'Lo sforzo normale non dipende solo dalla forza',
+        body: 'A parità di carico applicato F, dimezzare la sezione resistente A significa raddoppiare la tensione interna σ che il materiale deve sopportare.',
+        formula: 'σ = F / A',
+        callout: 'σ [MPa] = tensione normale · F [N] = forza assiale · A [mm²] = area della sezione resistente.',
+        leftTitle: '',
+        rightTitle: '',
+        leftItems: '',
+        rightItems: '',
+        imageDataUrl: '',
+      },
+      compare: {
+        type: 'compare',
+        kicker: '03 · TEORIA VS REALTÀ',
+        title: 'Perché 1 provino non basta mai',
+        body: 'Anche producendo 1.000 provini identici con lo stesso processo, i risultati non saranno mai uguali: la resistenza è sempre una distribuzione statistica.',
+        formula: '',
+        callout: 'I valori da normativa rappresentano frattili conservativi, non il singolo caso fortunato.',
+        leftTitle: 'Idea ingenua',
+        rightTitle: 'Realtà industriale',
+        leftItems: 'Un singolo valore fisso\nMateriale perfettamente omogeneo\nNessuna dispersione di processo\nZero difetti microscopici',
+        rightItems: 'Distribuzione gaussiana\nMicro-inclusioni e tolleranze\nDipendenza da temperatura e lotto\nCoefficienti di sicurezza ragionati',
+        imageDataUrl: '',
+      },
+      outro: {
+        type: 'outro',
+        kicker: 'APPROFONDIMENTO COMPLETO',
+        title: 'Vuoi leggere l’articolo completo con tutte le formule?',
+        body: 'Sul sito pubblichiamo articoli tecnici su meccanica, progettazione industriale e intelligenza artificiale applicata.',
+        formula: '',
+        callout: 'Salva il post per dopo · Link in bio → ifratellicuscinetto.com',
+        leftTitle: '',
+        rightTitle: '',
+        leftItems: '',
+        rightItems: '',
+        imageDataUrl: '',
+      },
+    };
+
+    const state = {
+      theme: 'alabaster',
+      category: 'mech',
+      format: '4:5',
+      author: 'fp',
+      handle: '@ifratellicuscinetto · ifratellicuscinetto.com',
+      activeIndex: 0,
+      slides: [
+        structuredClone(SLIDE_TEMPLATES.cover),
+        structuredClone(SLIDE_TEMPLATES.concept),
+        structuredClone(SLIDE_TEMPLATES.formula),
+        structuredClone(SLIDE_TEMPLATES.compare),
+        structuredClone(SLIDE_TEMPLATES.outro),
+      ],
+    };
+
+    const imageCache = new Map();
+
+    const els = {
+      canvas: document.getElementById('preview-canvas'),
+      slidesList: document.getElementById('slides-list'),
+      slidesCount: document.getElementById('slides-count'),
+      activeSlideLabel: document.getElementById('active-slide-label'),
+      previewRes: document.getElementById('preview-res'),
+      globalTheme: document.getElementById('global-theme'),
+      globalCategory: document.getElementById('global-category'),
+      globalFormat: document.getElementById('global-format'),
+      globalAuthor: document.getElementById('global-author'),
+      globalHandle: document.getElementById('global-handle'),
+      fieldType: document.getElementById('field-type'),
+      fieldKicker: document.getElementById('field-kicker'),
+      fieldTitle: document.getElementById('field-title'),
+      fieldBody: document.getElementById('field-body'),
+      fieldFormula: document.getElementById('field-formula'),
+      fieldCallout: document.getElementById('field-callout'),
+      fieldLeftTitle: document.getElementById('field-left-title'),
+      fieldRightTitle: document.getElementById('field-right-title'),
+      fieldLeftItems: document.getElementById('field-left-items'),
+      fieldRightItems: document.getElementById('field-right-items'),
+      wrapFormula: document.getElementById('wrap-formula'),
+      wrapCompare: document.getElementById('wrap-compare'),
+      fieldImageInput: document.getElementById('field-image-input'),
+      btnClearImage: document.getElementById('btn-clear-image'),
+      imageStatus: document.getElementById('image-status'),
+    };
+
+    function getCanvasSize() {
+      return state.format === '1:1' ? { w: 1080, h: 1080 } : { w: 1080, h: 1350 };
+    }
+
+    function getPalette() {
+      const theme = THEMES[state.theme] || THEMES.alabaster;
+      const cat = CATEGORIES[state.category] || CATEGORIES.hybrid;
+      const isDark = state.theme === 'obsidian';
+      const accent = isDark ? cat.dark : cat.light;
+      return { ...theme, accent, catLabel: cat.label, isDark };
+    }
+
+    function roundRectPath(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    function wrapLines(ctx, text, maxWidth) {
+      const paragraphs = String(text || '').split(/\r?\n/);
+      const result = [];
+      for (let pIdx = 0; pIdx < paragraphs.length; pIdx++) {
+        const para = paragraphs[pIdx].trim();
+        if (!para) {
+          if (result.length > 0 && result[result.length - 1] !== '') result.push('');
+          continue;
+        }
+        const words = para.split(/\s+/);
+        let line = '';
+        for (const word of words) {
+          const test = line ? `${line} ${word}` : word;
+          if (ctx.measureText(test).width > maxWidth && line) {
+            result.push(line);
+            line = word;
+          } else {
+            line = test;
+          }
+        }
+        if (line) result.push(line);
+        if (pIdx < paragraphs.length - 1) result.push('');
+      }
+      while (result.length > 0 && result[result.length - 1] === '') result.pop();
+      return result;
+    }
+
+    function drawBearingMark(ctx, cx, cy, radius, strokeColor, accentColor, opacity = 1) {
+      ctx.save();
+      ctx.globalAlpha = opacity;
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = Math.max(2, radius * 0.085);
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.lineWidth = Math.max(1.8, radius * 0.078);
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius * 0.46, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const ballOrbit = radius * 0.73;
+      const ballR = Math.max(2.2, radius * 0.105);
+      for (let i = 0; i < 6; i++) {
+        const angle = (i * Math.PI) / 3 - Math.PI / 2;
+        const bx = cx + Math.cos(angle) * ballOrbit;
+        const by = cy + Math.sin(angle) * ballOrbit;
+        ctx.fillStyle = i % 2 === 1 ? accentColor : strokeColor;
+        ctx.beginPath();
+        ctx.arc(bx, by, ballR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawEngineeringBackdrop(ctx, w, h, pal, slideType) {
+      // Base fill
+      ctx.fillStyle = pal.bg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Soft ambient glow
+      const glowX = slideType === 'cover' ? w * 0.78 : w * 0.85;
+      const glowY = slideType === 'cover' ? h * 0.24 : h * 0.14;
+      const grad = ctx.createRadialGradient(glowX, glowY, 10, glowX, glowY, w * 0.65);
+      grad.addColorStop(0, pal.isDark ? `${pal.accent}28` : `${pal.accent}1a`);
+      grad.addColorStop(1, 'transparent');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle precision dot grid
+      ctx.fillStyle = pal.grid;
+      const step = 48;
+      for (let x = 36; x < w; x += step) {
+        for (let y = 36; y < h; y += step) {
+          ctx.beginPath();
+          ctx.arc(x, y, 1.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Decorative bearing blueprint on cover & outro
+      if (slideType === 'cover') {
+        drawBearingMark(ctx, w * 0.86, h * 0.76, 210, pal.text, pal.accent, pal.isDark ? 0.12 : 0.08);
+      } else if (slideType === 'outro') {
+        drawBearingMark(ctx, w * 0.5, h * 0.23, 82, pal.text, pal.accent, pal.isDark ? 0.35 : 0.24);
+      }
+    }
+
+    function drawTopBar(ctx, w, pal, index, total) {
+      const pad = 76;
+      const y = 76;
+
+      // Brand mark + title
+      drawBearingMark(ctx, pad + 20, y + 18, 19, pal.text, pal.accent, 1);
+
+      ctx.fillStyle = pal.text;
+      ctx.font = '650 24px -apple-system, BlinkMacSystemFont, Inter, Segoe UI, sans-serif';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('I Fratelli Cuscinetto', pad + 54, y + 18);
+
+      // Slide pill counter
+      const pillText = `${String(index + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
+      ctx.font = '600 22px "SF Mono", ui-monospace, Menlo, monospace';
+      const tw = ctx.measureText(pillText).width;
+      const pillW = tw + 36;
+      const pillH = 42;
+      const pillX = w - pad - pillW;
+      const pillY = y - 3;
+
+      roundRectPath(ctx, pillX, pillY, pillW, pillH, 999);
+      ctx.fillStyle = pal.card;
+      ctx.fill();
+      ctx.strokeStyle = pal.border;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = pal.muted;
+      ctx.fillText(pillText, pillX + 18, pillY + pillH / 2 + 1);
+
+      // Thin divider
+      ctx.strokeStyle = pal.border;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pad, y + 60);
+      ctx.lineTo(w - pad, y + 60);
+      ctx.stroke();
+    }
+
+    function drawFooter(ctx, w, h, pal, index, total) {
+      const pad = 76;
+      const footerY = h - 78;
+
+      // Progress bar
+      const barY = h - 124;
+      const barW = w - pad * 2;
+      roundRectPath(ctx, pad, barY, barW, 5, 3);
+      ctx.fillStyle = pal.subtle;
+      ctx.fill();
+
+      const progressW = Math.max(24, (barW * (index + 1)) / Math.max(1, total));
+      roundRectPath(ctx, pad, barY, progressW, 5, 3);
+      ctx.fillStyle = pal.accent;
+      ctx.fill();
+
+      // Author mini badge
+      const author = AUTHORS[state.author] || AUTHORS.team;
+      ctx.fillStyle = pal.accent;
+      ctx.beginPath();
+      ctx.arc(pad + 18, footerY, 18, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 14px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(author.initials, pad + 18, footerY + 1);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = pal.text;
+      ctx.font = '600 21px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+      ctx.fillText(author.name, pad + 48, footerY - 1);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = pal.muted;
+      ctx.font = '500 20px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+      ctx.fillText(state.handle || '', w - pad, footerY - 1);
+      ctx.textAlign = 'left';
+    }
+
+    function drawKickerBadge(ctx, x, y, text, pal) {
+      const clean = String(text || pal.catLabel).trim().toUpperCase();
+      if (!clean) return y;
+      ctx.font = '700 21px "SF Mono", ui-monospace, Menlo, monospace';
+      const tw = ctx.measureText(clean).width;
+      const bw = tw + 44;
+      const bh = 42;
+
+      roundRectPath(ctx, x, y, bw, bh, 999);
+      ctx.fillStyle = pal.isDark ? `${pal.accent}24` : `${pal.accent}18`;
+      ctx.fill();
+
+      // Dot
+      ctx.fillStyle = pal.accent;
+      ctx.beginPath();
+      ctx.arc(x + 20, y + bh / 2, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = pal.accent;
+      ctx.textBaseline = 'middle';
+      ctx.fillText(clean, x + 34, y + bh / 2 + 1);
+      return y + bh + 34;
+    }
+
+    function drawCalloutBox(ctx, x, y, w, text, pal) {
+      const clean = String(text || '').trim();
+      if (!clean) return y;
+      ctx.font = '500 27px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+      const lines = wrapLines(ctx, clean, w - 64);
+      const lineH = 40;
+      const boxH = Math.max(88, lines.length * lineH + 46);
+
+      roundRectPath(ctx, x, y, w, boxH, 20);
+      ctx.fillStyle = pal.card;
+      ctx.fill();
+      ctx.strokeStyle = pal.border;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Accent left bar
+      roundRectPath(ctx, x, y, 8, boxH, 4);
+      ctx.fillStyle = pal.accent;
+      ctx.fill();
+
+      ctx.fillStyle = pal.text;
+      ctx.textBaseline = 'top';
+      let ty = y + 24;
+      for (const line of lines) {
+        if (line === '') {
+          ty += lineH * 0.55;
+        } else {
+          ctx.fillText(line, x + 36, ty);
+          ty += lineH;
+        }
+      }
+      return y + boxH + 28;
+    }
+
+    function drawImageCard(ctx, img, x, y, w, h, pal) {
+      ctx.save();
+      roundRectPath(ctx, x, y, w, h, 22);
+      ctx.fillStyle = pal.card;
+      ctx.fill();
+      ctx.clip();
+
+      const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+      const dw = img.naturalWidth * scale;
+      const dh = img.naturalHeight * scale;
+      ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+      ctx.restore();
+
+      roundRectPath(ctx, x, y, w, h, 22);
+      ctx.strokeStyle = pal.border;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    async function loadImage(dataUrl) {
+      if (!dataUrl) return null;
+      if (imageCache.has(dataUrl)) return imageCache.get(dataUrl);
+      const img = await new Promise((resolve, reject) => {
+        const i = new Image();
+        i.onload = () => resolve(i);
+        i.onerror = reject;
+        i.src = dataUrl;
+      }).catch(() => null);
+      if (img) imageCache.set(dataUrl, img);
+      return img;
+    }
+
+    async function renderSlideToCanvas(canvas, slide, index, total) {
+      const { w, h } = getCanvasSize();
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      const pal = getPalette();
+      const pad = 76;
+      const contentW = w - pad * 2;
+      const img = await loadImage(slide.imageDataUrl);
+
+      drawEngineeringBackdrop(ctx, w, h, pal, slide.type);
+      drawTopBar(ctx, w, pal, index, total);
+      drawFooter(ctx, w, h, pal, index, total);
+
+      let y = 184;
+
+      if (slide.type === 'cover') {
+        y = drawKickerBadge(ctx, pad, y + 18, slide.kicker || pal.catLabel, pal);
+
+        // Big display headline
+        const titleSize = slide.title.length > 68 ? 64 : 74;
+        ctx.font = `700 ${titleSize}px -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, sans-serif`;
+        ctx.fillStyle = pal.text;
+        ctx.textBaseline = 'top';
+        const titleLines = wrapLines(ctx, slide.title, contentW);
+        const titleLH = titleSize * 1.12;
+        for (const line of titleLines) {
+          if (line === '') y += titleLH * 0.4;
+          else {
+            ctx.fillText(line, pad, y);
+            y += titleLH;
+          }
+        }
+        y += 28;
+
+        // Subtitle
+        if (slide.body) {
+          ctx.font = '450 32px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+          ctx.fillStyle = pal.muted;
+          const subLines = wrapLines(ctx, slide.body, contentW - 30);
+          for (const line of subLines) {
+            if (line === '') y += 22;
+            else {
+              ctx.fillText(line, pad, y);
+              y += 46;
+            }
+          }
+          y += 24;
+        }
+
+        // Optional uploaded image
+        const maxBottom = h - 250;
+        if (img && maxBottom - y > 180) {
+          drawImageCard(ctx, img, pad, y, contentW, Math.min(340, maxBottom - y), pal);
+        }
+
+        // Swipe CTA pill above footer
+        if (slide.callout) {
+          ctx.font = '650 26px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+          const tw = ctx.measureText(slide.callout).width;
+          const bw = Math.min(contentW, tw + 56);
+          const bh = 62;
+          const cy = h - 216;
+          roundRectPath(ctx, pad, cy, bw, bh, 999);
+          ctx.fillStyle = pal.accent;
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(slide.callout, pad + 28, cy + bh / 2 + 1);
+        }
+        return;
+      }
+
+      if (slide.type === 'outro') {
+        y = h * 0.36;
+        ctx.textAlign = 'center';
+        const kickerClean = String(slide.kicker || 'APPROFONDIMENTO').toUpperCase();
+        ctx.font = '700 22px "SF Mono", ui-monospace, Menlo, monospace';
+        ctx.fillStyle = pal.accent;
+        ctx.textBaseline = 'top';
+        ctx.fillText(kickerClean, w / 2, y);
+        y += 48;
+
+        ctx.font = '700 60px -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, sans-serif';
+        ctx.fillStyle = pal.text;
+        const titleLines = wrapLines(ctx, slide.title, contentW - 40);
+        for (const line of titleLines) {
+          ctx.fillText(line, w / 2, y);
+          y += 70;
+        }
+        y += 28;
+
+        if (slide.body) {
+          ctx.font = '450 31px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+          ctx.fillStyle = pal.muted;
+          const bodyLines = wrapLines(ctx, slide.body, contentW - 80);
+          for (const line of bodyLines) {
+            if (line === '') y += 22;
+            else {
+              ctx.fillText(line, w / 2, y);
+              y += 46;
+            }
+          }
+          y += 38;
+        }
+
+        if (slide.callout) {
+          ctx.font = '650 26px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+          const tw = ctx.measureText(slide.callout).width;
+          const bw = Math.min(contentW, tw + 68);
+          const bh = 72;
+          const bx = (w - bw) / 2;
+          roundRectPath(ctx, bx, y, bw, bh, 999);
+          ctx.fillStyle = pal.accent;
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(slide.callout, w / 2, y + bh / 2 + 1);
+        }
+        ctx.textAlign = 'left';
+        return;
+      }
+
+      // Shared header for concept / formula / compare
+      y = drawKickerBadge(ctx, pad, y, slide.kicker || pal.catLabel, pal);
+
+      ctx.font = '700 54px -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, sans-serif';
+      ctx.fillStyle = pal.text;
+      ctx.textBaseline = 'top';
+      const titleLines = wrapLines(ctx, slide.title, contentW);
+      for (const line of titleLines) {
+        if (line === '') y += 26;
+        else {
+          ctx.fillText(line, pad, y);
+          y += 64;
+        }
+      }
+      y += 26;
+
+      if (slide.body) {
+        ctx.font = '450 31px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+        ctx.fillStyle = pal.muted;
+        const bodyLines = wrapLines(ctx, slide.body, contentW);
+        for (const line of bodyLines) {
+          if (line === '') y += 24;
+          else {
+            ctx.fillText(line, pad, y);
+            y += 45;
+          }
+        }
+        y += 30;
+      }
+
+      if (slide.type === 'formula' && slide.formula) {
+        ctx.font = '600 52px Georgia, "Times New Roman", serif';
+        const fLines = wrapLines(ctx, slide.formula, contentW - 88);
+        const fLH = 68;
+        const boxH = Math.max(150, fLines.length * fLH + 72);
+
+        roundRectPath(ctx, pad, y, contentW, boxH, 24);
+        ctx.fillStyle = pal.card;
+        ctx.fill();
+        ctx.strokeStyle = pal.accent;
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        ctx.fillStyle = pal.text;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        let fy = y + boxH / 2 - ((fLines.length - 1) * fLH) / 2;
+        for (const line of fLines) {
+          ctx.fillText(line, w / 2, fy);
+          fy += fLH;
+        }
+        ctx.textAlign = 'left';
+        y += boxH + 34;
+      }
+
+      if (slide.type === 'compare') {
+        const colGap = 28;
+        const colW = (contentW - colGap) / 2;
+        const leftLines = String(slide.leftItems || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+        const rightLines = String(slide.rightItems || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+        const maxRows = Math.max(leftLines.length, rightLines.length, 1);
+        const colH = Math.min(h - y - 280, Math.max(250, 96 + maxRows * 74));
+
+        const drawCol = (cx, title, items, highlighted) => {
+          roundRectPath(ctx, cx, y, colW, colH, 22);
+          ctx.fillStyle = pal.card;
+          ctx.fill();
+          ctx.strokeStyle = highlighted ? pal.accent : pal.border;
+          ctx.lineWidth = highlighted ? 2.2 : 1.5;
+          ctx.stroke();
+
+          ctx.font = '700 26px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+          ctx.fillStyle = highlighted ? pal.accent : pal.muted;
+          ctx.textBaseline = 'top';
+          ctx.fillText(title || (highlighted ? 'B' : 'A'), cx + 28, y + 28);
+
+          ctx.strokeStyle = pal.border;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(cx + 28, y + 72);
+          ctx.lineTo(cx + colW - 28, y + 72);
+          ctx.stroke();
+
+          ctx.font = '500 24px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+          ctx.fillStyle = pal.text;
+          let iy = y + 92;
+          for (const item of items) {
+            const wrapped = wrapLines(ctx, `• ${item}`, colW - 56);
+            for (const wl of wrapped) {
+              if (iy > y + colH - 36) break;
+              ctx.fillText(wl, cx + 28, iy);
+              iy += 34;
+            }
+            iy += 14;
+          }
+        };
+
+        drawCol(pad, slide.leftTitle, leftLines, false);
+        drawCol(pad + colW + colGap, slide.rightTitle, rightLines, true);
+        y += colH + 30;
+      }
+
+      const calloutReserve = slide.callout ? 170 : 24;
+      if (img && h - 145 - calloutReserve - y > 160) {
+        const imgH = Math.min(340, h - 145 - calloutReserve - y);
+        drawImageCard(ctx, img, pad, y, contentW, imgH, pal);
+        y += imgH + 28;
+      }
+
+      if (slide.callout) {
+        const calloutY = Math.min(y, h - 290);
+        drawCalloutBox(ctx, pad, Math.max(y, calloutY), contentW, slide.callout, pal);
+      }
+    }
+
+    function renderSlidesList() {
+      els.slidesCount.textContent = String(state.slides.length);
+      els.slidesList.innerHTML = '';
+
+      state.slides.forEach((slide, idx) => {
+        const item = document.createElement('div');
+        item.className = `slide-chip ${idx === state.activeIndex ? 'active' : ''}`;
+        item.innerHTML = `
+          <div class="slide-chip-main">
+            <div class="slide-chip-num">${String(idx + 1).padStart(2, '0')} · ${escapeHtml(String(slide.type || 'concept').toUpperCase())}</div>
+            <div class="slide-chip-title">${escapeHtml(slide.title || 'Senza titolo')}</div>
+          </div>
+          <div class="slide-chip-controls">
+            <button type="button" class="icon-btn" data-move="-1" title="Sposta su">↑</button>
+            <button type="button" class="icon-btn" data-move="1" title="Sposta giù">↓</button>
+          </div>
+        `;
+        item.addEventListener('click', (e) => {
+          const moveBtn = e.target.closest('[data-move]');
+          if (moveBtn) {
+            e.stopPropagation();
+            const dir = Number(moveBtn.dataset.move);
+            const target = idx + dir;
+            if (target >= 0 && target < state.slides.length) {
+              const [moved] = state.slides.splice(idx, 1);
+              state.slides.splice(target, 0, moved);
+              state.activeIndex = target;
+              syncAll();
+            }
+            return;
+          }
+          state.activeIndex = idx;
+          syncAll();
+        });
+        els.slidesList.appendChild(item);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function populateEditorForm() {
+      const slide = state.slides[state.activeIndex];
+      if (!slide) return;
+      els.activeSlideLabel.textContent = String(state.activeIndex + 1).padStart(2, '0');
+      els.fieldType.value = slide.type;
+      els.fieldKicker.value = slide.kicker || '';
+      els.fieldTitle.value = slide.title || '';
+      els.fieldBody.value = slide.body || '';
+      els.fieldFormula.value = slide.formula || '';
+      els.fieldCallout.value = slide.callout || '';
+      els.fieldLeftTitle.value = slide.leftTitle || '';
+      els.fieldRightTitle.value = slide.rightTitle || '';
+      els.fieldLeftItems.value = slide.leftItems || '';
+      els.fieldRightItems.value = slide.rightItems || '';
+
+      els.wrapFormula.hidden = slide.type !== 'formula';
+      els.wrapCompare.hidden = slide.type !== 'compare';
+
+      const hasImg = Boolean(slide.imageDataUrl);
+      els.btnClearImage.hidden = !hasImg;
+      els.imageStatus.textContent = hasImg ? 'Immagine caricata' : 'Grafica vettoriale automatica';
+    }
+
+    function updatePreview() {
+      const { w, h } = getCanvasSize();
+      els.previewRes.textContent = `${w} × ${h} px`;
+      const slide = state.slides[state.activeIndex];
+      if (slide) {
+        renderSlideToCanvas(els.canvas, slide, state.activeIndex, state.slides.length);
+      }
+    }
+
+    function syncAll() {
+      renderSlidesList();
+      populateEditorForm();
+      updatePreview();
+    }
+
+    function bindSlideField(el, prop) {
+      el.addEventListener('input', () => {
+        const slide = state.slides[state.activeIndex];
+        if (!slide) return;
+        slide[prop] = el.value;
+        if (prop === 'title' || prop === 'type') renderSlidesList();
+        updatePreview();
+      });
+    }
+
+    els.fieldType.addEventListener('change', () => {
+      const slide = state.slides[state.activeIndex];
+      if (!slide) return;
+      slide.type = els.fieldType.value;
+      syncAll();
+    });
+
+    bindSlideField(els.fieldKicker, 'kicker');
+    bindSlideField(els.fieldTitle, 'title');
+    bindSlideField(els.fieldBody, 'body');
+    bindSlideField(els.fieldFormula, 'formula');
+    bindSlideField(els.fieldCallout, 'callout');
+    bindSlideField(els.fieldLeftTitle, 'leftTitle');
+    bindSlideField(els.fieldRightTitle, 'rightTitle');
+    bindSlideField(els.fieldLeftItems, 'leftItems');
+    bindSlideField(els.fieldRightItems, 'rightItems');
+
+    // Global controls
+    els.globalTheme.value = state.theme;
+    els.globalCategory.value = state.category;
+    els.globalFormat.value = state.format;
+    els.globalAuthor.value = state.author;
+    els.globalHandle.value = state.handle;
+
+    els.globalTheme.addEventListener('change', () => { state.theme = els.globalTheme.value; updatePreview(); });
+    els.globalCategory.addEventListener('change', () => { state.category = els.globalCategory.value; updatePreview(); });
+    els.globalFormat.addEventListener('change', () => { state.format = els.globalFormat.value; updatePreview(); });
+    els.globalAuthor.addEventListener('change', () => { state.author = els.globalAuthor.value; updatePreview(); });
+    els.globalHandle.addEventListener('input', () => { state.handle = els.globalHandle.value; updatePreview(); });
+
+    // Math symbol quick-insert
+    document.getElementById('sym-bar').addEventListener('click', (e) => {
+      const btn = e.target.closest('.sym-btn');
+      if (!btn) return;
+      const sym = btn.textContent;
+      const input = els.fieldFormula;
+      const start = input.selectionStart ?? input.value.length;
+      const end = input.selectionEnd ?? input.value.length;
+      input.setRangeText(sym, start, end, 'end');
+      input.focus();
+      input.dispatchEvent(new Event('input'));
+    });
+
+    // Add slide buttons
+    document.querySelectorAll('[data-add-type]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const type = btn.dataset.addType;
+        const tpl = structuredClone(SLIDE_TEMPLATES[type] || SLIDE_TEMPLATES.concept);
+        state.slides.push(tpl);
+        state.activeIndex = state.slides.length - 1;
+        syncAll();
+      });
+    });
+
+    // Delete slide
+    document.getElementById('btn-delete-slide').addEventListener('click', () => {
+      if (state.slides.length <= 1) return;
+      state.slides.splice(state.activeIndex, 1);
+      state.activeIndex = Math.max(0, state.activeIndex - 1);
+      syncAll();
+    });
+
+    // Prev / Next
+    document.getElementById('btn-prev-slide').addEventListener('click', () => {
+      if (state.activeIndex > 0) {
+        state.activeIndex--;
+        syncAll();
+      }
+    });
+    document.getElementById('btn-next-slide').addEventListener('click', () => {
+      if (state.activeIndex < state.slides.length - 1) {
+        state.activeIndex++;
+        syncAll();
+      }
+    });
+
+    // Image upload per slide
+    els.fieldImageInput.addEventListener('change', () => {
+      const file = els.fieldImageInput.files?.[0];
+      els.fieldImageInput.value = '';
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const slide = state.slides[state.activeIndex];
+        if (!slide) return;
+        slide.imageDataUrl = String(reader.result || '');
+        syncAll();
+      };
+      reader.readAsDataURL(file);
+    });
+
+    els.btnClearImage.addEventListener('click', () => {
+      const slide = state.slides[state.activeIndex];
+      if (!slide) return;
+      slide.imageDataUrl = '';
+      syncAll();
+    });
+
+    // PNG Export
+    async function downloadSlidePng(idx) {
+      const offscreen = document.createElement('canvas');
+      await renderSlideToCanvas(offscreen, state.slides[idx], idx, state.slides.length);
+      const blob = await new Promise((resolve) => offscreen.toBlob(resolve, 'image/png'));
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ifc-slide-${String(idx + 1).padStart(2, '0')}.png`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    document.getElementById('btn-export-one').addEventListener('click', () => {
+      downloadSlidePng(state.activeIndex);
+    });
+
+    document.getElementById('btn-export-all').addEventListener('click', async () => {
+      for (let i = 0; i < state.slides.length; i++) {
+        await downloadSlidePng(i);
+        await new Promise((r) => setTimeout(r, 260));
+      }
+    });
+
+    // Save / Load JSON project
+    document.getElementById('btn-save-json').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ifratellicuscinetto-carosello.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    });
+
+    const SAFE_DATA_IMAGE_RE = /^data:image\/(?:png|jpeg|jpg|webp|gif|avif);base64,[A-Za-z0-9+/=]+$/i;
+
+    document.getElementById('input-load-json').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || '{}'));
+          if (Array.isArray(parsed.slides) && parsed.slides.length > 0) {
+            const cleanSlides = parsed.slides.slice(0, 30).map((s) => ({
+              type: Object.hasOwn(SLIDE_TEMPLATES, s?.type) ? s.type : 'concept',
+              kicker: String(s?.kicker || '').slice(0, 80),
+              title: String(s?.title || '').slice(0, 240),
+              body: String(s?.body || '').slice(0, 2000),
+              formula: String(s?.formula || '').slice(0, 400),
+              callout: String(s?.callout || '').slice(0, 400),
+              leftTitle: String(s?.leftTitle || '').slice(0, 80),
+              rightTitle: String(s?.rightTitle || '').slice(0, 80),
+              leftItems: String(s?.leftItems || '').slice(0, 1000),
+              rightItems: String(s?.rightItems || '').slice(0, 1000),
+              imageDataUrl:
+                typeof s?.imageDataUrl === 'string' && SAFE_DATA_IMAGE_RE.test(s.imageDataUrl)
+                  ? s.imageDataUrl
+                  : '',
+            }));
+            state.slides = cleanSlides;
+            state.theme = Object.hasOwn(THEMES, parsed.theme) ? parsed.theme : state.theme;
+            state.category = Object.hasOwn(CATEGORIES, parsed.category) ? parsed.category : state.category;
+            state.format = parsed.format === '1:1' ? '1:1' : '4:5';
+            state.author = Object.hasOwn(AUTHORS, parsed.author) ? parsed.author : state.author;
+            state.handle = String(parsed.handle || '').slice(0, 120);
+            state.activeIndex = Math.max(0, Math.min(Number(parsed.activeIndex) || 0, cleanSlides.length - 1));
+            els.globalTheme.value = state.theme;
+            els.globalCategory.value = state.category;
+            els.globalFormat.value = state.format;
+            els.globalAuthor.value = state.author;
+            els.globalHandle.value = state.handle;
+            syncAll();
+          }
+        } catch {
+          alert('File JSON non valido.');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    syncAll();
+  </script>
+</body>
+</html>
