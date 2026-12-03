@@ -19,3 +19,5 @@ Espandendo i concetti non basta conoscere le proprietà di conducibilità di un 
 ![stratigrafia muro pieno](/uploads/intercapedini-e-trasmittanza-termica/1796203978610-stratigrafia-muro-pieno.png)
 
 ![stratigrafia intercapedine spessore maggiorato](/uploads/intercapedini-e-trasmittanza-termica/1796203993435-stratigrafia-intercapedine-spessore-maggiorato.png)
+
+Articolo non ancora terminato ciao
