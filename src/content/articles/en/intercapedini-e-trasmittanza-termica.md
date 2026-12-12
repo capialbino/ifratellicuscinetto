@@ -8,7 +8,7 @@ category: "Meccanica"
 tags: ["thermal-transmittance","thermal-insulation","technical-physics"]
 level: "Intermedio"
 draft: false
-sourceHash: "8ef216c77ec28870"
+sourceHash: "34c2ac0ad367a0a8"
 ---
 
 The cavity is a space between 2 parallel surfaces, which can be filled with air or insulating material. The simplest case is that of a space created between vertical structures, one of them is in contact with the internal environment while the other (called an infill wall) is in contact with the outside; in this way it is as if a wall of air were added with all its characteristics and physical properties.
@@ -27,16 +27,16 @@ Thinking that the thicker a wall allows heat flows to pass is quite intuitive! A
 
 Knowing the following parameters:
 
-- temperature difference between the internal (air-conditioned) environment and the external environment $\\Delta T$
-- thermal transmittance ($U$) of the perimeter structure 
+- temperature difference between the internal (air-conditioned) environment and the external environment $\Delta T$
+- thermal transmittance ($U$) of the perimeter structure
 
 it is possible to obtain the heat flow (indicated with q) that passes through the wall (heat per unit of time and surface area), which is fundamental information for sizing the systems that will have to guarantee thermo-hygrometric comfort for the users of the structure.
 
-$q=\\U \* \\Delta T
+$q= U * \Delta T$
 
 To give an idea, I created a simulation using software (TherMus-G), which takes into account the various materials and thicknesses that make up a structure, finally providing a value of the global thermal transmittance of the structure that has been set. I chose to initially simulate a simple wall, and subsequently a wall with the addition of an air gap 10cm thick, while maintaining the thicknesses of the construction materials (brick and plaster) unchanged, so as to result in a wall with increased thickness
 
-![full wall stratigraphy](/uploads/intercapedini-e-trasmittanza-termica/1796203978610-stratigrafia-muro-pieno.png)
+![solid wall stratigraphy](/uploads/intercapedini-e-trasmittanza-termica/1796203978610-stratigrafia-muro-pieno.png)
 
 ![full wall table](/uploads/intercapedini-e-trasmittanza-termica/1797099878931-tabella-muro-pieno.png)
 
@@ -44,19 +44,15 @@ To give an idea, I created a simulation using software (TherMus-G), which takes 
 
 ![interspace table increased thickness](/uploads/intercapedini-e-trasmittanza-termica/1797099931542-tabella-intercapedine-spessore-maggiorato.png)
 
-Things to note:
+Of note:
 
 - Air has the lowest coefficient of thermal conductivity, equal to $0,29 \frac{W}{K m}$
-- The thermal transmittance of the wall decreased significantly with the insertion of the cavity, going from 1.319 $\\frac{W}{m^{2} K}$ to 0.906 $\\frac{W}{m^{2} K}$
+- The thermal transmittance of the wall decreased significantly with the insertion of the cavity, going from $1,319 \frac{W}{m^{2} K}$ to $0,906 \frac{W}{m^{2} K}$
 
 The lowering of thermal transmittance therefore causes a decrease in the flow of heat that passes through the walls, which means that the air conditioning system will have to be less powerful, and therefore less energy-intensive and expensive, with consequent lower consumption in the bill.
 
 Architectural evaluations on the increase in the thickness of the wall can be made in a subsequent study, in addition to other possible facets on the topic, such as considerations on ventilation, the convective motions that are generated inside the cavities and evaluations of humidity and possible condensation.
 
-  
-
 Thanks for reading this far!
-
-  
 
 \-Alexander
