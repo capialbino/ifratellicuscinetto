@@ -8,14 +8,14 @@ category: "Meccanica"
 tags: ["thermal-transmittance","thermal-insulation","technical-physics"]
 level: "Intermedio"
 draft: false
-sourceHash: "b96ab29249035e51"
+sourceHash: "73c71797e1896e1a"
 ---
 
 The cavity is a space between 2 parallel surfaces, which can be filled with air or insulating material. Among the most common cases: the space created between vertical structures, one of which is in contact with the internal environment, while the other (called an infill wall) is in contact with the outside; in this way it is as if a wall of air were added to the two walls, with all its characteristics and physical properties.
 
 First physical concept: each material heats or cools differently.
 
-An experience that has probably happened to you is that of the pasta ladle: held in boiling water at one end, and placed the other end in boiling water, you will have noticed that, depending on the material, the temperature perceived by the hand changes.
+An experience that has probably happened to you is that of the pasta ladle: held with the hand at one end, and placed the other end in boiling water, you will have noticed that, depending on the material, the temperature changes.
 
 If it were made of metal, an excellent conductor of heat, our hand would risk burning in a short time; otherwise, if the material were wood, we could be relatively safe not to burn our hand.
 
@@ -23,13 +23,13 @@ The parameter that represents this concept is called **thermal conductivity** ($
 
 It is natural to ask: what causes the temperature of a body to change? 
 
-The **heat**! It is a medium of energy exchange, measured in Joules, and is closely linked to the concept of temperature. Going back to the concept of the ladle, for the same amount of heat supplied, a metal ladle will increase its temperature more than one made of wood, due to its greater thermal conductivity.
+The **heat**! It is a medium of energy exchange, measured in Joules, and is closely linked to the concept of temperature. Going back to the concept of the ladle, for the same heat supplied, a metal ladle will increase its temperature more than one made of wood, due to its greater thermal conductivity.
 
-Subsequent reasoning: if you want to study a real structure it is not enough to know what materials it is made of, you need other information such as its physical dimensions. Another common experience is entering the church in summer and feeling a cool environment despite the 40°C outside; this is not because the walls were built with insulating materials, but because their **thickness** measures several meters (and they have a large mass!). The characteristic that actually communicates how much a wall can be crossed by a heat flow is the **thermal transmittance**, which is equal to the ratio between the thermal conductivity coefficient ($\lambda$) and the thickness of the wall (s).
+Subsequent reasoning: if you want to study a real structure it is not enough to know what materials it is made of, you need other information such as its physical dimensions. Another common experience is entering the church in summer and feeling a cool environment despite the 40°C outside; this is not because the walls were built with insulating materials, but because their **thickness** measures several meters (and they have a large mass!). The characteristic that communicates how much a heat flow can pass through a wall is the **thermal transmittance**, which is equal to the ratio between the thermal conductivity coefficient ($\lambda$) and the thickness of the wall (s).
 
  $U=\frac{\lambda}{s}$
 
-A thick wall allows heat flows to pass through with difficulty, it's quite intuitive! We are now ready to understand the concept of cavity: **air is a material with a low coefficient of thermal conductivity**, this means that by inserting it inside a wall, it is as if a layer of insulation were added to it, free and non-polluting.
+A thick wall allows heat flows to pass through with difficulty, this is quite intuitive! We are now ready to understand the concept of cavity: **air is a material with a low coefficient of thermal conductivity**, this means that by inserting it inside a wall, it is as if a layer of insulation were added to it, free and non-polluting.
 
 Let's now try to see what changes from an energy point of view, through the **heat flow**, which can be calculated by knowing the following parameters:
 
