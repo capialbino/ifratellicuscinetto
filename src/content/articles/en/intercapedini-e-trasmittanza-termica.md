@@ -8,10 +8,12 @@ category: "Meccanica"
 tags: ["thermal-transmittance","thermal-insulation","technical-physics"]
 level: "Intermedio"
 draft: false
-sourceHash: "73c71797e1896e1a"
+sourceHash: "bcbb49805f1137e2"
 ---
 
 The cavity is a space between 2 parallel surfaces, which can be filled with air or insulating material. Among the most common cases: the space created between vertical structures, one of which is in contact with the internal environment, while the other (called an infill wall) is in contact with the outside; in this way it is as if a wall of air were added to the two walls, with all its characteristics and physical properties.
+
+![interspace photo](/uploads/intercapedini-e-trasmittanza-termica/1797189519155-foto-intercapedine.jpg#w=60)
 
 First physical concept: each material heats or cools differently.
 
@@ -23,7 +25,7 @@ The parameter that represents this concept is called **thermal conductivity** ($
 
 It is natural to ask: what causes the temperature of a body to change? 
 
-The **heat**! It is a medium of energy exchange, measured in Joules, and is closely linked to the concept of temperature. Going back to the concept of the ladle, for the same heat supplied, a metal ladle will increase its temperature more than one made of wood, due to its greater thermal conductivity.
+The **heat**! It is a medium of energy exchange, measured in Joules, and is closely linked to the concept of temperature. Going back to the concept of the ladle, for the same amount of heat supplied, a metal ladle will increase its temperature more than one made of wood, due to its greater thermal conductivity.
 
 Subsequent reasoning: if you want to study a real structure it is not enough to know what materials it is made of, you need other information such as its physical dimensions. Another common experience is entering the church in summer and feeling a cool environment despite the 40°C outside; this is not because the walls were built with insulating materials, but because their **thickness** measures several meters (and they have a large mass!). The characteristic that communicates how much a heat flow can pass through a wall is the **thermal transmittance**, which is equal to the ratio between the thermal conductivity coefficient ($\lambda$) and the thickness of the wall (s).
 
