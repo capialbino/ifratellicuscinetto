@@ -14,7 +14,7 @@ L'intercapedine è uno spazio tra 2 superfici parallele, che può essere riempit
 
 Primo concetto fisico: ogni materiale si riscalda o raffredda in modo diverso.
 
-Un esperienza che vi è probabilmente capitata, è quella del mestolo della pasta: tenuto dentro l'acqua bollente da un estremo, e posta l'altra estremità in acqua bollente, avrete notato che, a seconda del materiale, cambia la temperatura percepita dalla mano.
+Un esperienza che vi è probabilmente capitata, è quella del mestolo della pasta: tenuto con la mano da un estremo, e posta l'altra estremità in acqua bollente, avrete notato che, a seconda del materiale, cambia la temperatura.
 
 Se fosse fatto di metallo, ottimo conduttore di calore, la nostra mano rischierebbe di scottarsi in poco tempo; diversamente, se il materiale fosse legno, potremmo stare relativamente tranquilli di non scottarci la mano.
 
@@ -24,11 +24,11 @@ Risulta spontaneo chiedersi: cosa è che fa cambiare la temperatura di un corpo?
 
 Il **calore**! Esso è un mezzo di scambio energetico, si misura in Joule, ed è strettamente collegato al concetto di temperatura. Riprendendo il concetto del mestolo, a parità di calore fornito, un mestolo di metallo aumenterà la sua temperatura di più rispetto a uno realizzato in legno, a causa della sua conducibilità termica maggiore.
 
-Ragionamento successivo: se si vuole studiare una struttura reale non basta sapere di che materiali è fatta, servono altre informazioni come come le sue dimensioni fisiche. Altra esperienza comune è entrare in chiesa in estate e percepire un ambiente fresco nonostante i 40°C all'esterno; questo non perché i muri sono stati costruiti con materiali isolanti, bensì perché il loro **spessore** misura svariati metri ( e hanno una grande massa!). La caratteristica che comunica effettivamente, quanto un muro è attraversabile da un flusso di calore, è la **trasmittanza termica**, che è pari al rapporto tra coefficiente di conducibilità ($\lambda$) termica e lo spessore del muro (s).
+Ragionamento successivo: se si vuole studiare una struttura reale non basta sapere di che materiali è fatta, servono altre informazioni come le sue dimensioni fisiche. Altra esperienza comune è entrare in chiesa in estate e percepire un ambiente fresco nonostante i 40°C all'esterno; questo non perché i muri sono stati costruiti con materiali isolanti, bensì perché il loro **spessore** misura svariati metri ( e hanno una grande massa!). La caratteristica che comunica quanto un muro è attraversabile da un flusso di calore, è la **trasmittanza termica**, che è pari al rapporto tra coefficiente di conducibilità ($\lambda$) termica e lo spessore del muro (s).
 
  $U=\frac{\lambda}{s}$
 
-Un muro spesso lascia passare con difficoltà flussi di calore, è abbastanza intuitivo! Siamo ora pronti a capire il concetto di intercapedine: **l'aria è un materiale con un basso coefficiente di conducibilità termica**, ciò significa che inserendola dentro un muro, è come se si sommasse ad esso uno strato di isolante, gratuito e non inquinante.
+Un muro spesso lascia passare con difficoltà flussi di calore, questo è abbastanza intuitivo! Siamo ora pronti a capire il concetto di intercapedine: **l'aria è un materiale con un basso coefficiente di conducibilità termica**, ciò significa che inserendola dentro un muro, è come se si sommasse ad esso uno strato di isolante, gratuito e non inquinante.
 
 Cerchiamo ora di vedere cosa cambia dal punto di vista energetico, attraverso il **flusso di calore**, che si può calcolare conoscendo i seguenti parametri:
 
