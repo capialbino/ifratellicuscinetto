@@ -12,6 +12,8 @@ draft: false
 
 L'intercapedine è uno spazio tra 2 superfici parallele, che può essere riempito da aria, oppure materiale isolante. Tra i casi più comuni: lo spazio ricavato tra strutture verticali, una delle quali è a contatto con l'ambiente interno, mentre l'altra (chiamata muro di tamponamento), con l'esterno; in questo modo è come se, alle due pareti, si sommasse un muro d'aria, con tutte le sue caratteristiche e proprietà fisiche.
 
+![foto intercapedine](/uploads/intercapedini-e-trasmittanza-termica/1797189519155-foto-intercapedine.jpg#w=60)
+
 Primo concetto fisico: ogni materiale si riscalda o raffredda in modo diverso.
 
 Un esperienza che vi è probabilmente capitata, è quella del mestolo della pasta: tenuto con la mano da un estremo, e posta l'altra estremità in acqua bollente, avrete notato che, a seconda del materiale, cambia la temperatura.
